@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Below Zero: Checks</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 16px auto; padding: 0 16px; background: #FFF8EC; color: #24264A; line-height: 1.45; }
+  h1 { font-size: 1.3rem; }
+  .pass { color: #1F6B2A; } .fail { color: #A3261B; font-weight: 700; }
+  #summary { font-weight: 700; font-size: 1.1rem; }
+  iframe { width: 100%; height: 420px; border: 2px solid #B9A57E; background: #fff; }
+</style>
+</head>
+<body>
+<h1>Below Zero: Checks</h1>
+<p>This page checks every rule at every depth against its own arithmetic, checks the puzzles, plays them through the real buttons, and checks colors and privacy. The shallow depth checks all 499,500 problems from 1 − 0 to 999 − 998, so it takes a few seconds. Open it from a local web server (run <code>serve.ps1</code>), not as a file.</p>
+<div id="summary" role="status">Running...</div>
+<ol id="results"></ol>
+<iframe id="tool" src="index.html" title="The tool being checked"></iframe>
+<script>
+(function () {
+  'use strict';
+  var results = [], fails = 0;
+  function check(name, ok, detail) { results.push([name, !!ok, detail || '']); if (!ok) fails++; }
+  function report() {
+    var ol = document.getElementById('results');
+    results.forEach(function (r) { var li = document.createElement('li'); li.className = r[1] ? 'pass' : 'fail'; li.textContent = (r[1] ? 'PASS ' : 'FAIL ') + r[0] + (r[1] || !r[2] ? '' : ' — ' + r[2]); ol.appendChild(li); });
+    var s = document.getElementById('summary');
+    s.textContent = fails ? fails + ' of ' + results.length + ' checks failed.' : 'All ' + results.length + ' checks passed.';
+    s.className = fails ? 'fail' : 'pass';
+  }
+  // This page's own versions of each rule, written from the rule cards, not read from the tool.
+  function digits(n) { return String(n).split('').reverse().map(Number); }
+  function crabCols(a, b) { var A = digits(a), B = digits(b), v = 0; for (var i = 0; i < A.length; i++) { var d = A[i] - (B[i] || 0); v += (d < 0 ? -d : d) * Math.pow(10, i); } return v; }
+  function magpieCols(a, b) {
+    var A = digits(a), B = digits(b), v = 0, br = 0;
+    for (var i = 0; i < A.length; i++) {
+      var top = A[i], bot = B[i] || 0, d;
+      if (top === 0 && bot > 0) { d = bot; br = 0; }
+      else { top -= br; if (top < bot) { d = top + 10 - bot; br = 1; } else { d = top - bot; br = 0; } }
+      v += d * Math.pow(10, i);
+    }
+    return v;
+  }
+  var MINE = {
+    shallow: { crab: crabCols, magpie: magpieCols, pip: function (a, b) { return a - b; }, bunny: function (a, b) { return a - b; }, owl: function (a, b) { return a - b; } },
+    middle: { pip: function (a, b) { var x = a - Math.abs(b); return x < 0 ? 0 : x; }, crab: function (a, b) { return Math.abs(Math.abs(a) - Math.abs(b)); }, bunny: function (a, b) { return a - b; }, owl: function (a, b) { return a - b; } },
+    deep: { pip: function (a, b) { return a - Math.abs(b); }, crab: function (a, b) { return Math.abs(Math.abs(a) - Math.abs(b)); },
+            magpie: function (a, b) { var n = 1 + (a < 0) + (b < 0); return n >= 2 ? Math.abs(a) + Math.abs(b) : a - b; }, bunny: function (a, b) { return a - b; }, owl: function (a, b) { return a - b; } }
+  };
+  function lum(hex) { var c = hex.replace('#', ''); var v = [0, 2, 4].map(function (i) { var x = parseInt(c.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }
+  function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+
+  async function run(win) {
+    var A = win.BZ.api, U = win.BZ.ui;
+    U.fast(true);
+
+    // ---- 1. Every rule at every depth ----
+    A.DEPTHS.forEach(function (d) {
+      A.setDepth(d);
+      var dp = A.D[d], P = dp.all(), name = dp.name;
+      Object.keys(MINE[d]).forEach(function (k) {
+        var bad = 0, ex = '';
+        for (var i = 0; i < P.length; i++) { var a = P[i][0], b = P[i][1]; if (A.R(k).f(a, b) !== MINE[d][k](a, b)) { bad++; if (!ex) ex = a + ' − ' + b; } }
+        check(name + ': ' + A.R(k).name + "'s rule gives what its card says on all " + P.length.toLocaleString() + ' problems', !bad, ex);
+      });
+      dp.cast.forEach(function (k) {
+        var wrong = 0;
+        for (var i = 0; i < P.length; i++) if (A.R(k).f(P[i][0], P[i][1]) !== P[i][0] - P[i][1]) wrong++;
+        if (A.R(k).right) check(name + ': ' + A.R(k).name + ' is right on every problem', wrong === 0, wrong + ' wrong');
+        else check(name + ': ' + A.R(k).name + ' checks on some problems and breaks on others (' + wrong.toLocaleString() + ' breaks)', wrong > 0 && wrong < P.length);
+      });
+      // Patterns: each owner's pattern is exact; every other pattern has a counterexample.
+      dp.patterns.forEach(function (pat) {
+        if (pat.owner) {
+          var bad = 0;
+          for (var i = 0; i < P.length; i++) if (pat.p(P[i][0], P[i][1]) !== A.breaks(pat.owner, P[i][0], P[i][1])) bad++;
+          check(name + ': ' + A.R(pat.owner).name + "'s rule breaks exactly when " + pat.text, bad === 0, bad + ' exceptions');
+        }
+      });
+      var ceBad = [];
+      dp.wrong.forEach(function (k) { dp.patterns.forEach(function (pat) {
+        if (pat.owner === k) return;
+        var ce = A.patternCounterexample(k, pat, []);
+        if (!ce || pat.p(ce.a, ce.b) === A.breaks(k, ce.a, ce.b)) ceBad.push(k + '/' + pat.id);
+      }); });
+      check(name + ': every wrong pattern gets a counterexample', !ceBad.length, ceBad.join(', '));
+      // Fix cards: exactly one passes the board, and it is right everywhere.
+      var passing = dp.fix.cards.filter(function (c) { return dp.fix.board.every(function (p) { return c.f(p[0], p[1]) + p[1] === p[0]; }); });
+      var everywhere = passing.length === 1 && P.every(function (p) { return passing[0].f(p[0], p[1]) === p[0] - p[1]; });
+      check(name + ': exactly one fix card passes all 8 problems, and it is right on every problem', passing.length === 1 && everywhere, passing.map(function (c) { return c.id; }).join());
+      check(name + ': every fix problem is in range', dp.fix.board.every(function (p) { return dp.inRange(p[0], p[1]); }));
+      // Mysteries.
+      var mBad = [];
+      for (var s = 1; s <= 60; s++) {
+        var set = A.mysterySet(s);
+        if (set.some(function (m) { return !m; })) { mBad.push('seed ' + s + ' missing'); continue; }
+        if (set.map(function (m) { return m.g; }).sort().join() !== dp.wrong.slice().sort().join()) mBad.push('seed ' + s + ' rules');
+        set.forEach(function (m) {
+          var fits = dp.groups.filter(function (g) { return m.ex.every(function (e) { return (g === 'right' ? e.a - e.b : MINE[d][g](e.a, e.b)) === e.say; }); });
+          if (fits.join() !== m.g) mBad.push(m.g + ' fits ' + fits.join('+'));
+          if (MINE[d][m.g](m.p.a, m.p.b) !== m.p.say || m.p.say === m.p.a - m.p.b) mBad.push(m.g + ' prediction');
+          if (m.ex.concat([m.p]).some(function (e) { return !dp.inRange(e.a, e.b); })) mBad.push('range');
+        });
+      }
+      check(name + ': 60 mystery sets, each rule once; three answers fit exactly one rule; the prediction is the rule\'s answer, not the right one', !mBad.length, mBad.slice(0, 3).join(' | '));
+      // Your turn sets.
+      var tBad = [];
+      for (var t = 1; t <= 200; t++) A.turnSet(t).forEach(function (p) { if (!dp.inRange(p.a, p.b)) tBad.push(p.a + ' − ' + p.b); });
+      check(name + ': 200 Your turn sets stay in range', !tBad.length, tBad.slice(0, 3).join(' | '));
+    });
+
+    // ---- 2. Shallow specifics ----
+    A.setDepth('shallow');
+    check('Shallow: Crab says 35 for 52 − 27, and Magpie says 37 for 40 − 17 and 355 for 403 − 158', A.R('crab').f(52, 27) === 35 && A.R('magpie').f(40, 17) === 37 && A.R('magpie').f(403, 158) === 355);
+    var fj = A.friendlyJumps(398, 403).map(function (j) { return j[1] - j[0]; }).join(','), fj2 = A.friendlyJumps(158, 403).map(function (j) { return j[1] - j[0]; }).join(',');
+    check('Shallow: Bunny counts up 398 → 403 as +2, +3 and 158 → 403 as +2, +40, +200, +3', fj === '2,3' && fj2 === '2,40,200,3', fj + ' / ' + fj2);
+    var jBad = 0;
+    for (var a = 1; a <= 999; a += 7) for (var b = 0; b < a; b += 3) { var js = A.friendlyJumps(b, a), sum = 0, ok = true, p = b; js.forEach(function (j) { if (j[0] !== p || j[1] <= j[0]) ok = false; sum += j[1] - j[0]; p = j[1]; }); if (!ok || sum !== a - b || js.length > 5) jBad++; }
+    check('Shallow: Bunny\'s jumps always join up, land exactly on the first number, and take at most 5 jumps', jBad === 0, jBad + ' bad');
+    await U.turn([{ a: 403, b: 158 }]); await U.answer(355);
+    var t1 = U.text('#turn-explain');
+    check('Shallow, Your turn: 355 for 403 − 158 names both Crab\'s and Magpie\'s rules (both give 355), and adding back lands on 513', /Crab's rule and Magpie's rule both say 355/.test(t1) && /land on 513, not 403/.test(t1), t1.slice(0, 120));
+    await U.turn([{ a: 52, b: 27 }]); await U.answer(35);
+    check("Shallow, Your turn: 35 for 52 − 27 is named as Crab's rule alone", /That's Crab's rule/.test(U.text('#turn-explain')));
+    await U.turn([{ a: 403, b: 158 }]); await U.answer(355);
+    await U.bunny();
+    var sc1 = U.scene();
+    check("Shallow: Show Bunny's way jumps +2, +40, +200, +3 and adds back to 403", sc1.labels.join() === '+2,+40,+200,+3' && sc1.checks[1].ok);
+    check('Shallow: Owl adds 4 to both numbers in 403 − 156 (407 − 160) and gets 247', A.R('owl').f(403, 156) === 247 && /407 − 160/.test(A.thought('owl', 403, 156)));
+
+    // ---- Openers: every rule at each depth tries the same problem ----
+    for (var oi = 0; oi < A.DEPTHS.length; oi++) {
+      var od = A.DEPTHS[oi]; A.setDepth(od); var odp = A.D[od], sh = odp.show;
+      await U.intro(0);
+      var seen = [];
+      for (var st = 1; st <= odp.cast.length; st++) {
+        await U.intro(st);
+        var k = odp.cast[st - 1], sc = U.scene(), x = A.R(k).f(sh.a, sh.b);
+        seen.push({ k: k, x: x, ok: sc.checks[0] && sc.checks[0].ok, right: A.R(k).right });
+      }
+      await U.intro(odp.cast.length + 1);
+      var sumText = U.text('#intro-explain');
+      var wrongs = seen.filter(function (s) { return !s.right; }).map(function (s) { return s.x; });
+      var distinct = new Set(wrongs).size === wrongs.length && wrongs.indexOf(sh.a - sh.b) < 0;
+      var okRight = seen.every(function (s) { return s.right ? s.ok : !s.ok; });
+      var named = odp.cast.every(function (k) { return sumText.indexOf(A.R(k).name + ' says') >= 0; });
+      check(odp.name + ' opener: all ' + odp.cast.length + ' characters try ' + A.prob(sh.a, sh.b) + '; the right rules check, each wrong rule gives its own wrong answer, and the summary names everyone', distinct && okRight && named, JSON.stringify(seen));
+    }
+    A.setDepth('shallow');
+
+    // ---- 3. Middle specifics ----
+    A.setDepth('middle');
+    check('Middle: "It was 3°. It dropped 5°." Pip says 0°, Crab says 2°, the answer is −2°', A.R('pip').f(3, 5) === 0 && A.R('crab').f(3, 5) === 2 && A.ctx(3, 5) === 'It was 3°. It dropped 5°. What is it now?');
+    check('Middle: "How much warmer is 6° than −2°?" is 6 − (−2) = 8°', A.ctx(6, -2) === 'How much warmer is 6° than −2°?' && A.prob(6, -2) === '6 − (−2)' && A.R('bunny').f(6, -2) === 8);
+    await U.turn([{ a: 3, b: 5, kind: 'drop' }]); await U.answer(0);
+    check('Middle, Your turn: 0° for a 5° drop from 3° is named as Pip\'s rule and does not add back', /That's Pip's rule/.test(U.text('#turn-explain')) && !U.scene().checks[0].ok);
+    U.retry(); await U.answer(-2);
+    check('Middle: a second try of −2° checks', U.state().T.phase === 'done' && U.scene().checks[0].ok);
+
+    // ---- 4. Deep specifics (as before) ----
+    A.setDepth('deep');
+    await U.turn([{ a: 4, b: -4 }]); await U.answer(0);
+    var tx = U.text('#turn-explain');
+    check("Deep, Your turn: 0 for 4 − (−4) names Pip's and Crab's rules and lands on −4", /Pip's rule and Crab's rule both say 0/.test(tx) && /land on −4, not 4/.test(tx));
+    check('…and nowhere says "wrong"', !/wrong/i.test(tx));
+    await U.bunny();
+    check("Deep: Show Bunny's way checks with 8 hops forward", U.scene().checks[1].x === 8 && U.scene().checks[1].ok && U.scene().act === 8);
+
+    // ---- 5. Puzzles through the buttons at each depth ----
+    for (var di = 0; di < A.DEPTHS.length; di++) {
+      var d = A.DEPTHS[di]; A.setDepth(d); var dp = A.D[d];
+      var m = A.makeMystery(dp.wrong[0], 21);
+      await U.mystery([m]);
+      U.predict(m.p.say);
+      var other = dp.groups.filter(function (g) { return g !== m.g && m.ex.some(function (e) { return A.groupAnswer(g, e.a, e.b) !== e.say; }); })[0];
+      await U.pick(other);
+      var miss = U.text('#mys-explain');
+      await U.pick(m.g);
+      check(dp.name + ', Mystery: a wrong card shows where that rule differs; the right card reveals the rule', /Try another rule/.test(miss) && U.state().M.phase === 'solved');
+      U.breakStart(); U.breakPick(dp.wrong[0]);
+      var own = dp.patterns.find(function (p) { return p.owner === dp.wrong[0]; });
+      var tests = [], all = dp.all();
+      for (var i = 0; i < all.length && tests.length < 3; i += Math.max(1, Math.floor(all.length / 4000))) if (A.breaks(dp.wrong[0], all[i][0], all[i][1])) tests.push(all[i]);
+      for (var k = 0; k < tests.length; k++) await U.test(tests[k][0], tests[k][1]);
+      var bs = U.state().B;
+      var wrongPat = dp.patterns.find(function (p) { return p.owner !== dp.wrong[0]; });
+      await U.pattern(wrongPat.id);
+      var pt = U.text('#brk-explain');
+      await U.pattern(own.id);
+      check(dp.name + ', Break: three breaks open the pattern question; a wrong pattern is answered; the right one is confirmed', bs.breaks === 3 && bs.asked && /do not fit|gets wrong/.test(pt) && U.state().B.solved);
+      U.fix();
+      var good = dp.fix.cards.find(function (c) { return dp.fix.board.every(function (p) { return c.f(p[0], p[1]) + p[1] === p[0]; }); });
+      var bad = dp.fix.cards.find(function (c) { return c !== good; });
+      U.fixPick(bad.id); var fb = U.text('#fix-explain');
+      U.fixPick(good.id);
+      check(dp.name + ', Fix: a wrong card shows how many it breaks; the right card passes all 8', /breaks on/.test(fb) && U.state().F.fixed);
+      if (dp.fix.compare) { await U.compare(); check(dp.name + ', Fix: the comparison runs to the end', /Two|Three/.test(U.text('#fix-explain'))); }
+    }
+    A.setDepth('deep');
+    check('Make a mystery: refuses three problems that Pip and Crab answer the same (deep)', !!A.validateMystery('pip', [{ a: 7, b: 3 }, { a: 4, b: -4 }, { a: 9, b: 2 }], { a: 1, b: 1 }));
+    A.setDepth('shallow');
+    check('Make a mystery: refuses a shallow problem with the bigger number second', !!A.validateMystery('crab', [{ a: 27, b: 52 }, { a: 61, b: 19 }, { a: 95, b: 40 }], { a: 300, b: 7 }));
+    check('Make a mystery: accepts 52 − 27, 403 − 158, 86 − 32 for Crab (shallow)', !A.validateMystery('crab', [{ a: 52, b: 27 }, { a: 403, b: 158 }, { a: 86, b: 32 }], { a: 61, b: 19 }), A.validateMystery('crab', [{ a: 52, b: 27 }, { a: 403, b: 158 }, { a: 86, b: 32 }], { a: 61, b: 19 }));
+
+    // ---- 6. Colors ----
+    var css = win.getComputedStyle(win.document.documentElement);
+    function cv(n) { return css.getPropertyValue(n).trim(); }
+    [['Text on cream', cv('--ink'), cv('--cream')], ['Soft text on cream', cv('--ink-soft'), cv('--cream')], ['Text below zero', cv('--ink'), cv('--icy')],
+     ['Text above zero', cv('--ink'), cv('--warm')], ['Soft text below zero', cv('--ink-soft'), cv('--icy')], ['White on blue buttons', '#FFFFFF', cv('--go')],
+     ['Add-back purple on white', cv('--check'), '#FFFFFF'], ['"Checks" green on white', cv('--ok'), '#FFFFFF'], ['"Lands on" red on white', cv('--no'), '#FFFFFF'],
+     ['Text on highlight', cv('--ink'), cv('--hi')], ['"Hops" label on warm', '#8A2E18', cv('--warm')]].forEach(function (p) {
+      var c = contrast(p[1], p[2]); check('Contrast: ' + p[0] + ' is ' + c.toFixed(1) + ':1 (needs 4.5)', c >= 4.5);
+    });
+    [['Forward hops on warm side', cv('--fwd'), cv('--warm')], ['Back hops below zero', cv('--back'), cv('--icy')], ['Gold target on warm side', cv('--gold'), cv('--warm')]].forEach(function (p) {
+      var c = contrast(p[1], p[2]); check('Contrast: ' + p[0] + ' is ' + c.toFixed(1) + ':1 (needs 3)', c >= 3);
+    });
+
+    // ---- 7. Privacy ----
+    var src = Array.prototype.map.call(win.document.scripts, function (s) { return s.textContent; }).join('\n') + win.document.documentElement.innerHTML;
+    var banned = [/\bfetch\s*\(/, /XMLHttpRequest/, /sendBeacon/, /WebSocket/, /localStorage/, /sessionStorage/, /indexedDB/, /document\.cookie/, /https?:\/\//];
+    var hits = banned.filter(function (re) { return re.test(src); }).map(String);
+    check('No network calls, no stored data, no outside addresses', !hits.length, hits.join(', '));
+    U.fast(false);
+  }
+
+  var frame = document.getElementById('tool');
+  frame.addEventListener('load', function () {
+    var win;
+    try { win = frame.contentWindow; if (!win.BZ) throw new Error('no BZ'); }
+    catch (e) { check('The tool loads in the frame (open this page from a web server, not as a file)', false, String(e)); report(); return; }
+    run(win).then(report, function (e) { check('Checks ran to the end', false, String(e && e.stack || e)); report(); });
+  });
+})();
+</script>
+</body>
+</html>

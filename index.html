@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Below Zero</title>
+<meta name="description" content="Subtraction puzzles for grades 4 to 6. Common mistakes are characters with rules; students predict, break and fix the rules, and adding back decides.">
+<style>
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('fonts/AtkinsonHyperlegible-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('fonts/AtkinsonHyperlegible-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+:root {
+  --cream: #FFF8EC; --paper: #FFFFFF; --ink: #24264A; --ink-soft: #4A4B6B; --edge: #E5D6B8; --edge-strong: #B9A57E;
+  --icy: #E6EEF8; --warm: #FFF0D4; --fwd: #1E8C7E; --back: #D4573A; --check: #6B4FA0; --gold: #A87900;
+  --go: #2F6DB5; --go-dark: #1F4F86; --ok: #1F6B2A; --no: #A3261B; --hi: #FFE9A8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--cream); color: var(--ink); font-family: 'Atkinson Hyperlegible', Verdana, sans-serif; line-height: 1.45; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 4px solid var(--go); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+.top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-bottom: 3px solid var(--edge); background: var(--paper); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; }
+.brand svg { width: 36px; height: 36px; }
+.nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.nav button { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 3px solid var(--edge); background: var(--cream); font-weight: 700; cursor: pointer; }
+.nav button[aria-pressed="true"] { border-color: var(--go); }
+main { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; }
+h1 { font-size: 1.9rem; margin: 6px 0; text-align: center; }
+h2 { font-size: 1.45rem; margin: 6px 0 10px; text-align: center; }
+h3 { margin: 20px 0 8px; text-align: center; }
+.lead { text-align: center; max-width: 760px; margin: 0 auto 12px; }
+.panel { background: var(--paper); border: 3px solid var(--edge); border-radius: 16px; padding: 14px 18px; margin: 0 auto 14px; max-width: 900px; }
+.btn { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 3px solid var(--edge-strong); background: var(--paper); font-size: 1.1rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.go { background: var(--go); color: #fff; border-color: var(--go-dark); }
+.btn:disabled { opacity: .55; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+.ctx { text-align: center; font-size: 1.3rem; margin: 4px 0 0; }
+.prob { font-size: 2.3rem; font-weight: 700; letter-spacing: .02em; margin: 4px 0 10px; text-align: center; }
+.ans { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.ans input, .stepper input { width: 6.5ch; min-height: 52px; font-size: 1.5rem; font-weight: 700; text-align: center; border-radius: 12px; border: 3px solid var(--edge-strong); background: var(--paper); }
+.err { color: var(--no); font-weight: 700; min-height: 1.4em; text-align: center; }
+.linebox { background: var(--paper); border: 3px solid var(--edge); border-radius: 16px; overflow: hidden; margin: 12px 0; }
+.linebox svg { display: block; width: 100%; }
+.explain { display: grid; gap: 8px; margin: 8px auto 12px; max-width: 900px; }
+.say { display: flex; gap: 10px; align-items: center; background: var(--paper); border: 3px solid var(--edge); border-radius: 14px; padding: 8px 12px; }
+.say svg { width: 40px; height: 44px; flex: none; }
+.say b { display: block; }
+.say.ok { border-color: #7DB88A; } .say.no { border-color: #E0A090; }
+/* Rows of at most five, centered. */
+.five { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.five > * { flex: 0 0 calc((100% - 48px) / 5); min-width: 170px; max-width: 220px; }
+.depths { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0 0 16px; }
+.depth-btn { width: 210px; min-height: 76px; border-radius: 16px; border: 3px solid var(--edge-strong); background: var(--paper); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 12px; }
+.depth-btn b { font-size: 1.15rem; }
+.depth-btn span { font-size: .92rem; color: var(--ink-soft); }
+.depth-btn[aria-pressed="true"] { border-color: var(--go); box-shadow: 0 0 0 3px #CFE0F5; background: #F3F8FD; }
+.card { background: var(--paper); border: 3px solid var(--edge); border-radius: 14px; padding: 10px 12px; text-align: center; }
+.card svg { width: 44px; height: 48px; }
+.card .nm { font-weight: 700; font-size: 1.1rem; }
+.card .rl { font-size: .98rem; }
+.card .qp { font-size: .92rem; color: var(--ink-soft); font-style: italic; margin-top: 4px; }
+.card.roll { padding: 6px 8px; font-size: .95rem; }
+.card.roll svg { width: 36px; height: 40px; }
+.card.roll.now { border-color: var(--go); box-shadow: 0 0 0 3px #CFE0F5; }
+.tag { display: inline-block; font-size: .82rem; font-weight: 700; border-radius: 10px; padding: 0 8px; border: 2px solid; }
+.tag.right { color: var(--ok); border-color: #7DB88A; background: #EAF6EC; }
+.tag.wrong { color: #7A4A00; border-color: #D9B25C; background: #FFF4D6; }
+.menu button { text-align: center; min-height: 130px; border-radius: 16px; border: 3px solid var(--edge-strong); background: var(--paper); padding: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.menu .nm { font-weight: 700; font-size: 1.15rem; display: block; }
+.menu .sub { color: var(--ink-soft); display: block; margin-top: 4px; font-size: .95rem; }
+.menu .done { font-size: .85rem; font-weight: 700; color: var(--ok); margin-top: 4px; }
+table { border-collapse: collapse; width: 100%; max-width: 900px; margin: 0 auto; }
+th, td { border: 2px solid var(--edge); padding: 6px 10px; text-align: center; vertical-align: middle; }
+th { background: var(--cream); }
+td.big { font-size: 1.3rem; font-weight: 700; white-space: nowrap; }
+tr.flag td { background: var(--hi); }
+.okt { color: var(--ok); font-weight: 700; } .not { color: var(--no); font-weight: 700; }
+.picks button { display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; border-radius: 14px; border: 3px solid var(--edge-strong); background: var(--paper); padding: 8px 10px; cursor: pointer; min-height: 64px; }
+.picks button[aria-pressed="true"] { border-color: var(--go); box-shadow: 0 0 0 3px #CFE0F5; }
+.picks svg { width: 40px; height: 44px; flex: none; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; }
+.stepper button { width: 48px; height: 52px; border-radius: 12px; border: 3px solid var(--edge-strong); background: var(--paper); font-size: 1.4rem; font-weight: 700; cursor: pointer; }
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 900px; margin: 0 auto; }
+.board h3 { margin-top: 0; }
+.board ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.board li { border: 2px solid var(--edge); border-radius: 10px; padding: 4px 10px; font-weight: 700; background: var(--paper); text-align: center; }
+.board li.flag { background: var(--hi); border-color: var(--gold); }
+.board li.tool { border-style: dashed; }
+.dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 6px; }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink-soft); }
+.dot.done { background: var(--fwd); border-color: var(--fwd); }
+.dot.now { box-shadow: 0 0 0 3px #CFE0F5; }
+.spk { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--edge-strong); background: var(--cream); cursor: pointer; display: inline-grid; place-items: center; flex: none; }
+.spk svg { width: 22px; height: 22px; }
+.form { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; align-items: end; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.form input, .form select { min-height: 46px; border-radius: 10px; border: 3px solid var(--edge-strong); background: var(--paper); padding: 0 8px; }
+.teach ul, .teach ol, .teach p { max-width: 820px; margin-left: auto; margin-right: auto; }
+@media (max-width: 640px) {
+  .prob { font-size: 1.8rem; }
+  .board { grid-template-columns: 1fr; }
+  .five > * { flex-basis: calc((100% - 12px) / 2); min-width: 0; }
+  .depth-btn { width: 150px; min-height: 104px; }
+}
+html.calm * { transition: none !important; animation: none !important; }
+</style>
+</head>
+<body>
+<div id="live" class="sr" aria-live="polite"></div>
+<header class="top">
+  <div class="brand"><svg viewBox="-22 -26 44 48" aria-hidden="true" id="brand-head"></svg><span>Below Zero</span></div>
+  <nav class="nav" aria-label="Main">
+    <button type="button" id="nav-menu">Puzzles</button>
+    <button type="button" id="nav-cast">The rules</button>
+    <button type="button" id="nav-voice" aria-pressed="false">Read aloud</button>
+    <button type="button" id="nav-teach">For teachers</button>
+  </nav>
+</header>
+
+<main>
+  <section id="scr-menu">
+    <h1>Below Zero</h1>
+    <p class="lead">Every way of subtracting is a rule. Some rules always work. Some only look like they do. Find out which, and why.</p>
+    <div class="depths" role="group" aria-label="Depth" id="depths"></div>
+    <div class="five menu" id="menu"></div>
+    <h3 id="cast-title">The rules at this depth</h3>
+    <div class="five" id="menu-cast"></div>
+  </section>
+
+  <section id="scr-intro" hidden>
+    <h2 id="intro-title"></h2>
+    <div class="ctx" id="intro-ctx"></div>
+    <div class="prob" id="intro-prob"></div>
+    <div class="five" id="intro-roll" aria-live="polite"></div>
+    <div class="linebox"><svg id="intro-svg" role="img" aria-label="Number line"></svg></div>
+    <div class="explain" id="intro-explain"></div>
+    <div class="row" id="intro-ctl"></div>
+  </section>
+
+  <section id="scr-cast" hidden>
+    <h2>The rules</h2>
+    <p class="lead">Adding back decides: start at the answer, add back the second number, and see if you land on the first number.</p>
+    <div class="five" id="cast"></div>
+  </section>
+
+  <section id="scr-turn" hidden>
+    <h2>Your turn</h2>
+    <div class="dots" id="turn-dots"></div>
+    <div class="ctx" id="turn-ctx"></div>
+    <div class="prob" id="turn-prob"></div>
+    <div class="ans">
+      <label class="sr" for="turn-in">Your answer</label>
+      <button type="button" class="btn" id="turn-sign" aria-label="Switch between plus and minus">±</button>
+      <input id="turn-in" type="text" inputmode="numeric" autocomplete="off" aria-describedby="turn-err">
+      <button type="button" class="btn go" id="turn-go">Check it</button>
+    </div>
+    <div class="err" id="turn-err" role="alert"></div>
+    <div class="linebox"><svg id="turn-svg" role="img" aria-label="Number line"></svg></div>
+    <div class="explain" id="turn-explain"></div>
+    <div class="row" id="turn-ctl"></div>
+  </section>
+
+  <section id="scr-mys" hidden>
+    <h2>Mystery character</h2>
+    <div class="dots" id="mys-dots"></div>
+    <p class="lead">A mystery character follows one rule, every time. Here are three of its answers. Check them if you like.</p>
+    <table><thead><tr><th>Problem</th><th>The mystery says</th><th>Add back</th></tr></thead><tbody id="mys-rows"></tbody></table>
+    <div class="panel" style="margin-top:12px">
+      <div class="prob" id="mys-q" style="font-size:1.5rem"></div>
+      <div class="ans" id="mys-ans">
+        <label class="sr" for="mys-in">Your prediction</label>
+        <button type="button" class="btn" id="mys-sign" aria-label="Switch between plus and minus">±</button>
+        <input id="mys-in" type="text" inputmode="numeric" autocomplete="off" aria-describedby="mys-err">
+        <button type="button" class="btn go" id="mys-go">Predict</button>
+      </div>
+      <div class="err" id="mys-err" role="alert"></div>
+      <div id="mys-cards" hidden>
+        <p style="margin:4px 0 8px;font-weight:700;text-align:center">Whose rule is it?</p>
+        <div class="five picks" id="mys-picks"></div>
+      </div>
+    </div>
+    <div class="linebox"><svg id="mys-svg" role="img" aria-label="Number line"></svg></div>
+    <div class="explain" id="mys-explain"></div>
+    <div class="row" id="mys-ctl"></div>
+  </section>
+
+  <section id="scr-brk" hidden>
+    <h2>Break the rule</h2>
+    <p class="lead">Pick a rule. Make problems until the rule fails when you add back. Then look for the pattern.</p>
+    <div class="five picks" id="brk-picks"></div>
+    <div id="brk-work" hidden>
+      <div class="panel" style="margin-top:12px">
+        <div class="row">
+          <span class="stepper"><button type="button" id="a-dn" aria-label="First number down">−</button><input id="brk-a" type="text" inputmode="numeric" aria-label="First number"><button type="button" id="a-up" aria-label="First number up">+</button></span>
+          <span style="font-size:1.8rem;font-weight:700">−</span>
+          <span class="stepper"><button type="button" id="b-dn" aria-label="Second number down">−</button><input id="brk-b" type="text" inputmode="numeric" aria-label="Second number"><button type="button" id="b-up" aria-label="Second number up">+</button></span>
+          <button type="button" class="btn go" id="brk-go">Test it</button>
+        </div>
+        <div class="err" id="brk-err" role="alert"></div>
+      </div>
+      <div class="linebox"><svg id="brk-svg" role="img" aria-label="Number line"></svg></div>
+      <div class="explain" id="brk-explain"></div>
+      <div class="board">
+        <div><h3>Rule checks</h3><ul id="brk-ok"></ul></div>
+        <div><h3>Rule breaks</h3><ul id="brk-no"></ul></div>
+      </div>
+      <div class="panel" id="brk-pattern" hidden style="margin-top:12px">
+        <p style="margin-top:0;font-weight:700;text-align:center" id="brk-pq"></p>
+        <div class="row" id="brk-popts"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="scr-fix" hidden>
+    <h2 id="fix-title"></h2>
+    <p class="lead">Each card is a way to fix the rule. Pick one, and the tool tests it on all eight problems by adding back. Tap a problem to see it on the line.</p>
+    <div class="five picks" id="fix-picks"></div>
+    <table style="margin-top:12px"><thead><tr><th>Problem</th><th>This rule says</th><th>Add back</th></tr></thead><tbody id="fix-rows"></tbody></table>
+    <div class="linebox"><svg id="fix-svg" role="img" aria-label="Number line"></svg></div>
+    <div class="explain" id="fix-explain"></div>
+    <div class="row" id="fix-ctl"></div>
+  </section>
+
+  <section id="scr-teach" class="teach" hidden>
+    <h2>For teachers</h2>
+    <div class="panel">
+      <p><b>What it is.</b> Subtraction puzzles for grades 4 to 6, in three depths. The common mistakes are characters with rules. Students predict, break and fix the rules instead of memorizing tricks.</p>
+      <p><b>Who decides.</b> Never the tool's say-so. Adding back decides: start at the answer, add back the second number, and see whether you land on the first number.</p>
+      <p><b>The depths.</b> Shallow (grade 4) is whole numbers to 1,000: Crab is the column mistake "smaller digit from bigger," Magpie writes the bottom digit when the top is 0, and Pip counts back by ones (right, but slow) while Bunny counts up in friendly jumps. Middle (grade 5) is temperature crossing zero, a preview of 6.NS.5. Deep (grade 6) is integer subtraction (7.NS.1c in Common Core; intervention or extension in grade 6).</p>
+      <p><b>Honest note.</b> "Smaller digit from bigger" is widely reported as a common column-subtraction bug (Brown &amp; Burton, 1978). Open the source before quoting a ranking.</p>
+    </div>
+
+    <h3>Make a mystery</h3>
+    <div class="panel">
+      <p style="margin-top:0;text-align:center">Pick a depth, a rule and three problems for the group. The tool refuses problems that don't single out your rule.</p>
+      <div class="form">
+        <label>Depth <select id="mk-d"><option value="shallow">Shallow (grade 4)</option><option value="middle">Middle (grade 5)</option><option value="deep" selected>Deep (grade 6)</option></select></label>
+        <label>Rule <select id="mk-g"></select></label>
+      </div>
+      <div class="form" style="margin-top:10px">
+        <label>Problem 1 <span><input id="mk-a1" aria-label="Problem 1 first number" value="7" size="4"> − <input id="mk-b1" aria-label="Problem 1 second number" value="3" size="4"></span></label>
+        <label>Problem 2 <span><input id="mk-a2" aria-label="Problem 2 first number" value="4" size="4"> − <input id="mk-b2" aria-label="Problem 2 second number" value="-4" size="4"></span></label>
+        <label>Problem 3 <span><input id="mk-a3" aria-label="Problem 3 first number" value="-2" size="4"> − <input id="mk-b3" aria-label="Problem 3 second number" value="5" size="4"></span></label>
+        <label>Predict this one <span><input id="mk-ap" aria-label="Prediction first number" value="-6" size="4"> − <input id="mk-bp" aria-label="Prediction second number" value="-2" size="4"></span></label>
+      </div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn go" id="mk-go">Play this mystery</button></div>
+      <div class="err" id="mk-err" role="alert"></div>
+    </div>
+
+    <h3>Learning targets</h3>
+    <table>
+      <thead><tr><th>Depth</th><th>I can…</th><th>Standard</th></tr></thead>
+      <tbody>
+        <tr><td>Shallow</td><td>I can subtract multi-digit numbers, regroup when a column needs it, and check by adding back.</td><td>4.NBT.4</td></tr>
+        <tr><td>Shallow</td><td>I can count up in friendly jumps when the numbers are close.</td><td>4.NBT.4, MP7</td></tr>
+        <tr><td>Middle</td><td>I can find a temperature after a drop, and how much warmer one temperature is than another, across zero.</td><td>6.NS.5 (preview)</td></tr>
+        <tr><td>Deep</td><td>I can subtract integers and explain why subtracting a number is adding its opposite.</td><td>7.NS.1c, 6.NS.7</td></tr>
+        <tr><td>All</td><td>I can predict what a rule will say, find a problem that breaks it, and describe when it fails.</td><td>MP3</td></tr>
+      </tbody>
+    </table>
+
+    <h3>A 10-minute small-group routine</h3>
+    <ol>
+      <li>Put one problem up. Everyone writes an answer before anyone speaks.</li>
+      <li>Enter the most common wrong answer in Your turn. Let the tool name the rule and add back.</li>
+      <li>Ask: "Where would that rule work?" Then go to Break the rule and find out.</li>
+      <li>End with one student's Make a mystery for the group.</li>
+    </ol>
+
+    <h3>How the feedback works</h3>
+    <ul>
+      <li>A wrong answer that matches a rule is named as that rule ("That's Crab's rule"), not as the student. When two rules give the same answer, both are named.</li>
+      <li>Adding back runs on every answer, right or wrong, so students see why it checks.</li>
+      <li>"Show Bunny's way" is always there. Asking for it is never a step down.</li>
+      <li>No scores, no accounts, nothing saved or sent.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const OPT = { voice: false, fast: false, calm: false };
+try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) { OPT.calm = true; document.documentElement.classList.add('calm'); } } catch (e) {}
+
+/* ================= Numbers ================= */
+const MINUS = '−';
+const sgn = (n) => n < 0 ? MINUS + (-n) : String(n);
+const minusCount = (a, b) => (a < 0 ? 1 : 0) + 1 + (b < 0 ? 1 : 0);
+const digitsOf = (n) => String(Math.abs(n)).split('').reverse().map(Number);
+const listJoin = (xs) => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+const PLACE = ['ones', 'tens', 'hundreds'];
+
+/* Column subtraction, right or with a known bug. Returns the value and the steps. */
+function columns(a, b, mode) {
+  const A = digitsOf(a), Bd = digitsOf(b);
+  let borrow = 0, value = 0;
+  const steps = [];
+  for (let i = 0; i < A.length; i++) {
+    const da = A[i], db = Bd[i] || 0;
+    let d, kind = 'ok';
+    if (mode === 'crab') { d = Math.abs(da - db); if (da < db) kind = 'flip'; }
+    else if (mode === 'floor') { d = Math.max(0, da - db); if (da < db) kind = 'floor'; }
+    else if (mode === 'magpie' && da === 0 && db > 0) { d = db; borrow = 0; kind = 'zero'; }
+    else if (mode === 'flipborrow') { const top = da - borrow; if (top < db) { d = db - top; borrow = 1; kind = 'flip'; } else { d = top - db; borrow = 0; } }
+    else { const top = da - borrow; if (top < db) { d = top + 10 - db; borrow = 1; kind = 'regroup'; } else { d = top - db; borrow = 0; } }
+    value += d * Math.pow(10, i);
+    steps.push({ place: PLACE[i] || 'column ' + (i + 1), da: da, db: db, d: d, kind: kind });
+  }
+  return { value: value, steps: steps };
+}
+const needsRegroup = (a, b) => { const A = digitsOf(a), Bd = digitsOf(b); return A.some((d, i) => d < (Bd[i] || 0)); };
+const zeroOnTop = (a, b) => { const A = digitsOf(a), Bd = digitsOf(b); return A.some((d, i) => d === 0 && (Bd[i] || 0) > 0); };
+
+/* Bunny's friendly jumps, counting up from b to a. */
+/* Owl's shift: how much to add to both numbers so the second one lands on a ten or a hundred. */
+const owlShift = (b) => b % 10 ? 10 - b % 10 : (b % 100 ? 100 - b % 100 : 0);
+function friendlyJumps(from, to) {
+  const out = [];
+  let p = from;
+  const jump = (q) => { if (q > p && q <= to) { out.push([p, q]); p = q; } };
+  if (p % 10) jump(p + 10 - p % 10);
+  if (p % 100 && p + 100 - p % 100 <= to) jump(p + 100 - p % 100);
+  jump(p + Math.floor((to - p) / 100) * 100);
+  jump(p + Math.floor((to - p) / 10) * 10);
+  jump(to);
+  return out;
+}
+
+/* ================= The three depths ================= */
+const D = {
+  shallow: {
+    name: 'Shallow', grade: 'Grade 4', sub: 'Whole numbers to 1,000', scaled: true, unit: '',
+    fmt: (n) => sgn(n), fmtB: (n) => sgn(n),
+    cast: ['pip', 'bunny', 'owl', 'crab', 'magpie'], wrong: ['crab', 'magpie'], groups: ['crab', 'magpie', 'right'],
+    rightName: 'a right rule (Pip, Bunny or Owl)', rightFace: 'bunny', rightCard: 'Pip, Bunny or Owl',
+    show: { a: 403, b: 156, hello: 'Five characters, five rules. Each one tries 403 − 156. Adding back decides who is right.', job: 'Pip, Bunny and Owl are right every time, in different ways. Crab and Magpie only look right. Find out when their rules break, and fix them.' },
+    rules: {
+      pip: { name: 'Pip', right: true, rule: 'Count back by ones.', quip: 'One hop at a time. I never skip.',
+        f: (a, b) => a - b, think: (a, b) => 'I count back by ones from ' + a + '. ' + b + ' hop' + (b === 1 ? '' : 's') + ' later, I land on ' + (a - b) + '.' },
+      bunny: { name: 'Bunny', right: true, rule: 'Count up from the second number to the first, in friendly jumps.', quip: 'Jump to a ten, then a hundred, then the rest.',
+        f: (a, b) => friendlyJumps(b, a).reduce((s, j) => s + j[1] - j[0], 0),
+        think: (a, b) => { const j = friendlyJumps(b, a); return 'From ' + b + ', I jump ' + j.map(x => '+' + (x[1] - x[0]) + ' to ' + x[1]).join(', ') + '. That is ' + (a - b) + '.'; } },
+      owl: { name: 'Owl', right: true, rule: 'Add the same amount to both numbers to make the second one friendly. The gap stays the same.', quip: 'Same gap, nicer numbers. Why work harder?',
+        f: (a, b) => (a + owlShift(b)) - (b + owlShift(b)),
+        think: (a, b) => { const k = owlShift(b); return k ? 'Add ' + k + ' to both: ' + (a + k) + ' − ' + (b + k) + '. Same gap, friendlier numbers. That is ' + (a - b) + '.' : b + ' is already friendly. ' + a + ' − ' + b + ' = ' + (a - b) + '.'; } },
+      crab: { name: 'Crab', right: false, rule: 'In each column, take the smaller digit from the bigger digit.', quip: 'Top or bottom, smaller from bigger. Simple.', broke: 'Fine. Sometimes you have to regroup.',
+        f: (a, b) => columns(a, b, 'crab').value,
+        think: (a, b) => { const c = columns(a, b, 'crab'); return c.steps.map(s => s.place[0].toUpperCase() + s.place.slice(1) + ': ' + s.da + ' and ' + s.db + (s.kind === 'flip' ? ', smaller from bigger: ' : ': ') + s.d + '.').join(' ') + ' So ' + c.value + '.'; } },
+      magpie: { name: 'Magpie', right: false, rule: 'Zero on top? Just write the bottom digit. Otherwise subtract as usual.', quip: 'Zero minus anything is that thing. Obviously.', broke: 'Zero is not nothing. Noted.',
+        f: (a, b) => columns(a, b, 'magpie').value,
+        think: (a, b) => { const c = columns(a, b, 'magpie'); const z = c.steps.filter(s => s.kind === 'zero'); return (z.length ? z.map(s => 'In the ' + s.place + ', 0 is on top, so I write the ' + s.db + '.').join(' ') + ' The rest is normal.' : 'No zeros on top, so I subtract as usual.') + ' So ' + c.value + '.'; } }
+    },
+    inRange: (a, b) => Number.isInteger(a) && Number.isInteger(b) && b >= 0 && a > b && a <= 999,
+    rangeMsg: 'Use whole numbers up to 999, with the second number smaller than the first.',
+    answerOk: (x) => Number.isInteger(x) && x >= -999 && x <= 999,
+    all: () => { const o = []; for (let a = 1; a <= 999; a++) for (let b = 0; b < a; b++) o.push([a, b]); return o; },
+    allText: 'every problem from 1 − 0 to 999 − 998',
+    rand: (ri, r) => {
+      let a;
+      const k = r();
+      if (k < 0.3) a = ri(2, 99) * 10; else if (k < 0.55) a = ri(1, 9) * 100 + ri(1, 9); else a = ri(20, 999);
+      return [a, ri(1, a - 1)];
+    },
+    turn: (ri) => [
+      () => { const ta = ri(4, 9), oa = ri(3, 9); return [10 * ta + oa, 10 * ri(1, ta - 1) + ri(1, oa)]; },
+      () => { const ta = ri(3, 9), oa = ri(0, 7); return [10 * ta + oa, 10 * ri(1, ta - 1) + ri(oa + 1, 9)]; },
+      () => { const a = ri(3, 9) * 10; return [a, ri(1, a / 10 - 1) * 10 + ri(1, 9)]; },
+      () => { const h = ri(3, 9), o = ri(1, 8); return [h * 100 + o, ri(1, h - 1) * 100 + ri(1, 9) * 10 + ri(o + 1, 9)]; },
+      () => { const h = ri(2, 9) * 100; return [h + ri(1, 6), h - ri(1, 5)]; },
+      () => { const a = ri(400, 999); return [a, ri(100, a - 50)]; }
+    ],
+    patterns: [
+      { id: 'regroup', text: 'a column needs regrouping (the top digit is smaller)', p: needsRegroup, owner: 'crab' },
+      { id: 'zero-top', text: 'a column has 0 on top and a bigger digit under it', p: zeroOnTop, owner: 'magpie' },
+      { id: 'far', text: 'the two numbers are more than 100 apart', p: (a, b) => a - b > 100, owner: null },
+      { id: 'ends0', text: 'the first number ends in 0', p: (a, b) => a % 10 === 0, owner: null }
+    ],
+    fix: { who: 'crab', title: "Fix Crab's rule", ask: 'I would like a rule that works when a column needs regrouping.',
+      cards: [
+        { id: 'A', text: "In each column, take the smaller digit from the bigger. (Crab's rule as it is.)", f: (a, b) => columns(a, b, 'crab').value },
+        { id: 'B', text: 'If the top digit is smaller, regroup: trade 1 from the next column for 10, then subtract.', f: (a, b) => columns(a, b, 'right').value },
+        { id: 'C', text: 'If the top digit is smaller, subtract the other way and take 1 from the next column.', f: (a, b) => columns(a, b, 'flipborrow').value },
+        { id: 'D', text: 'If the top digit is smaller, write 0 in that column.', f: (a, b) => columns(a, b, 'floor').value }
+      ],
+      board: [[52, 27], [86, 32], [403, 158], [700, 245], [61, 19], [95, 40], [300, 7], [418, 129]],
+      win: 'Card B passes all 8. That is regrouping: when a top digit is too small, trade from the next column.',
+      compare: { a: 403, b: 398, label: 'Compare Pip, Bunny and Owl' } },
+    bunnyThinks: 'bunny'
+  },
+  middle: {
+    name: 'Middle', grade: 'Grade 5', sub: 'Temperatures across zero', scaled: false, unit: '°',
+    fmt: (n) => sgn(n) + '°', fmtB: (n) => sgn(n) + '°',
+    cast: ['pip', 'crab', 'bunny', 'owl'], wrong: ['pip', 'crab'], groups: ['pip', 'crab', 'right'],
+    rightName: 'a right rule (Bunny or Owl)', rightFace: 'bunny', rightCard: 'Bunny or Owl',
+    show: { a: 3, b: 5, kind: 'drop', hello: 'Four characters, four rules. It was 3°, and it dropped 5°. Each one says what the temperature is now. Adding back decides.', job: "Bunny and Owl are right every time. Find out when Pip's rule and Crab's rule break, and fix them." },
+    rules: {
+      pip: { name: 'Pip', right: false, rule: 'Count down, but a drop stops at zero.', quip: 'Zero is the bottom. Everyone knows that.', broke: 'Huh. It can get colder than zero.',
+        f: (a, b) => Math.max(0, a - Math.abs(b)),
+        think: (a, b) => { const x = Math.max(0, a - Math.abs(b)); return a - Math.abs(b) < 0 ? 'I count down ' + Math.abs(b) + ' from ' + sgn(a) + '°, but a drop stops at zero. So 0°.' : 'I count down ' + Math.abs(b) + ' from ' + sgn(a) + '°. ' + sgn(x) + '°.'; } },
+      owl: { name: 'Owl', right: true, rule: 'Minus means add the opposite. A drop of 5° is adding −5°.', quip: 'Turn it around. Then it is just adding.',
+        f: (a, b) => a + (-b),
+        think: (a, b) => sgn(a) + '° − ' + (b < 0 ? '(' + sgn(b) + '°)' : b + '°') + ' is ' + sgn(a) + '° + ' + (-b < 0 ? '(' + sgn(-b) + '°)' : -b + '°') + '. ' + (b > 0 ? 'Go down ' + b : 'Go up ' + (-b)) + ' from ' + sgn(a) + '°: ' + sgn(a - b) + '°.' },
+      crab: { name: 'Crab', right: false, rule: 'Sizes only. Take the smaller from the bigger.', quip: 'Above zero, below zero. Sizes are sizes.', broke: 'Fine. Which side of zero matters.',
+        f: (a, b) => Math.abs(Math.abs(a) - Math.abs(b)),
+        think: (a, b) => 'Sizes only: ' + Math.abs(a) + ' and ' + Math.abs(b) + '. Smaller from bigger: ' + Math.abs(Math.abs(a) - Math.abs(b)) + '°.' },
+      bunny: { name: 'Bunny', right: true, rule: 'How far, and which way, from the second temperature to the first?', quip: 'Start at the second temperature. Go to the first. Count. Note the direction.',
+        f: (a, b) => { let n = 0, p = b; const d = Math.sign(a - b); while (p !== a) { p += d; n += d; } return n; },
+        think: (a, b) => { const n = Math.abs(a - b); return 'Start at ' + sgn(b) + '°. Go to ' + sgn(a) + '°. That is ' + n + ' degree' + (n === 1 ? '' : 's') + ' ' + (a > b ? 'up' : 'down') + ', so ' + sgn(a - b) + '°.'; } }
+    },
+    inRange: (a, b) => Number.isInteger(a) && Number.isInteger(b) && a >= -10 && a <= 10 && b >= -10 && b <= 10 && a !== b,
+    rangeMsg: 'Use whole numbers from −10 to 10, and two different temperatures.',
+    answerOk: (x) => Number.isInteger(x) && x >= -30 && x <= 30,
+    all: () => { const o = []; for (let a = -10; a <= 10; a++) for (let b = -10; b <= 10; b++) if (a !== b) o.push([a, b]); return o; },
+    allText: 'every pair of different temperatures from −10° to 10°',
+    rand: (ri) => { const a = ri(-10, 10); let b; do { b = ri(-10, 10); } while (b === a); return [a, b]; },
+    turn: (ri) => [
+      () => { const a = ri(6, 10); return [a, ri(1, a - 1), 'drop']; },
+      () => { const a = ri(1, 6); return [a, ri(a + 1, 10), 'drop']; },
+      () => [-ri(1, 5), ri(1, 5), 'drop'],
+      () => [ri(1, 10), -ri(1, 8), 'warmer'],
+      () => { const a = -ri(1, 4); return [a, a - ri(2, 6), 'warmer']; },
+      () => { const a = ri(5, 10); return [a, ri(1, a - 1), 'warmer']; }
+    ],
+    patterns: [
+      { id: 'below-or-second', text: 'the answer is below zero, or the second temperature is below zero', p: (a, b) => a < b || b < 0, owner: 'pip' },
+      { id: 'neg-or-opp', text: 'the answer is below zero, or the two temperatures are on opposite sides of zero', p: (a, b) => a < b || (a > 0 && b < 0) || (a < 0 && b > 0), owner: 'crab' },
+      { id: 'first-neg', text: 'the first temperature is below zero', p: (a, b) => a < 0, owner: null },
+      { id: 'ans-neg', text: 'the answer is below zero', p: (a, b) => a - b < 0, owner: null }
+    ],
+    fix: { who: 'pip', title: "Fix Pip's rule", ask: 'I would like a rule that works below zero.',
+      cards: [
+        { id: 'A', text: "Count down, but stop at zero. (Pip's rule as it is.)", f: (a, b) => Math.max(0, a - Math.abs(b)) },
+        { id: 'B', text: 'Count down by the number and keep going below zero.', f: (a, b) => a - Math.abs(b) },
+        { id: 'C', text: 'Count from the second temperature to the first. Up is plus, down is minus.', f: (a, b) => a - b },
+        { id: 'D', text: 'Count up from the smaller temperature to the bigger one.', f: (a, b) => Math.abs(a - b) }
+      ],
+      board: [[8, 3], [3, 5], [2, 6], [6, -2], [4, -3], [-1, 4], [-3, -7], [9, 1]],
+      win: "Card C passes all 8. That is Bunny's rule. Below zero is real, and direction matters.",
+      compare: { a: 3, b: 5, label: 'Compare Bunny and Owl' } }
+  },
+  deep: {
+    name: 'Deep', grade: 'Grade 6', sub: 'Integers from −10 to 10', scaled: false, unit: '',
+    fmt: (n) => sgn(n), fmtB: (n) => n < 0 ? '(' + sgn(n) + ')' : String(n),
+    cast: ['pip', 'crab', 'magpie', 'bunny', 'owl'], wrong: ['pip', 'crab', 'magpie'], groups: ['pip', 'crab', 'magpie', 'right'],
+    rightName: 'a right rule (Bunny or Owl)', rightFace: 'bunny', rightCard: 'Bunny or Owl',
+    show: { a: -6, b: -2, hello: 'Five characters, five rules. Each one tries −6 − (−2). Adding back decides who is right.', job: 'Bunny and Owl are right every time. Pip, Crab and Magpie each work sometimes. Find out when their rules break, and fix them.' },
+    rules: {
+      pip: { name: 'Pip', right: false, rule: 'Minus means hop back the number.', quip: 'Minus means back. It has worked every day of my life.', broke: 'Huh. The pond never used to go this low.',
+        f: (a, b) => a - Math.abs(b), think: (a, b) => 'Minus means hop back. From ' + sgn(a) + ', hop back ' + Math.abs(b) + '. I land on ' + sgn(a - Math.abs(b)) + '.' },
+      crab: { name: 'Crab', right: false, rule: 'Take the smaller size from the bigger size. Ignore the signs.', quip: 'Signs are drama. I just do sizes.', broke: 'Fine. Signs matter. Sometimes.',
+        f: (a, b) => Math.abs(Math.abs(a) - Math.abs(b)), think: (a, b) => 'Sizes only: ' + Math.abs(a) + ' and ' + Math.abs(b) + '. Smaller from bigger: ' + Math.abs(Math.abs(a) - Math.abs(b)) + '.' },
+      magpie: { name: 'Magpie', right: false, rule: 'Two minus signs make a plus. If you see two or more, add the sizes. Otherwise subtract as usual.', quip: 'Two minus signs? Plus. Everyone knows that.', broke: 'Two minus signs. And yet.',
+        f: (a, b) => minusCount(a, b) >= 2 ? Math.abs(a) + Math.abs(b) : a - b,
+        think: (a, b) => minusCount(a, b) >= 2 ? minusCount(a, b) + ' minus signs. That makes a plus. ' + Math.abs(a) + ' + ' + Math.abs(b) + ' = ' + (Math.abs(a) + Math.abs(b)) + '.' : 'Only one minus sign, so I subtract as usual: ' + sgn(a - b) + '.' },
+      bunny: { name: 'Bunny', right: true, rule: 'How far, and which way, from the second number to the first?', quip: 'Start at the second number. Hop to the first. Count. Note the direction.',
+        f: (a, b) => { let n = 0, p = b; const d = Math.sign(a - b); while (p !== a) { p += d; n += d; } return n; },
+        think: (a, b) => { const n = Math.abs(a - b); if (!n) return 'Start at ' + sgn(b) + '. I am already on ' + sgn(a) + '. Zero hops, so 0.'; return 'Start at ' + sgn(b) + '. Hop to ' + sgn(a) + '. That is ' + n + ' hop' + (n === 1 ? '' : 's') + ' ' + (a > b ? 'forward' : 'back') + ', so ' + sgn(a - b) + '.'; } },
+      owl: { name: 'Owl', right: true, rule: 'Minus means add the opposite. Turn the second number around, then hop.', quip: 'Turn the second number around. Then it is just adding.',
+        f: (a, b) => a + (-b), think: (a, b) => 'Turn ' + (b < 0 ? '(' + sgn(b) + ')' : b) + ' around to ' + sgn(-b) + '. ' + sgn(a) + ' + ' + (-b < 0 ? '(' + sgn(-b) + ')' : -b) + ' = ' + sgn(a - b) + '.' }
+    },
+    inRange: (a, b) => Number.isInteger(a) && Number.isInteger(b) && a >= -10 && a <= 10 && b >= -10 && b <= 10,
+    rangeMsg: 'Use whole numbers from −10 to 10.',
+    answerOk: (x) => Number.isInteger(x) && x >= -30 && x <= 30,
+    all: () => { const o = []; for (let a = -10; a <= 10; a++) for (let b = -10; b <= 10; b++) o.push([a, b]); return o; },
+    allText: 'all 441 problems from −10 − (−10) to 10 − 10',
+    rand: (ri) => [ri(-10, 10), ri(-10, 10)],
+    turn: (ri) => [
+      () => { const a = ri(5, 10); return [a, ri(1, a - 1)]; },
+      () => [ri(1, 8), -ri(1, 8)],
+      () => [-ri(1, 8), ri(1, 8)],
+      () => { const a = -ri(1, 9); let b; do { b = -ri(1, 9); } while (b === a); return [a, b]; },
+      () => { const a = ri(1, 6); return [a, ri(a + 1, 10)]; },
+      () => { const n = ri(2, 9); return [n, -n]; }
+    ],
+    patterns: [
+      { id: 'second-neg', text: 'the second number is negative', p: (a, b) => b < 0, owner: 'pip' },
+      { id: 'first-neg', text: 'the first number is negative', p: (a, b) => a < 0, owner: 'magpie' },
+      { id: 'neg-or-opp', text: 'the right answer is negative, or the two numbers have opposite signs', p: (a, b) => a < b || (a > 0 && b < 0) || (a < 0 && b > 0), owner: 'crab' },
+      { id: 'ans-neg', text: 'the right answer is negative', p: (a, b) => a - b < 0, owner: null }
+    ],
+    fix: { who: 'pip', title: "Fix Pip's rule", ask: 'I would like a rule that works below zero.',
+      cards: [
+        { id: 'A', text: "Hop back the size of the second number. (Pip's rule as it is.)", f: (a, b) => a - Math.abs(b) },
+        { id: 'B', text: 'Hop back the size of the second number, but if the second number is negative, hop forward instead.', f: (a, b) => b < 0 ? a + Math.abs(b) : a - Math.abs(b) },
+        { id: 'C', text: 'Hop toward zero by the size of the second number.', f: (a, b) => a > 0 ? a - Math.abs(b) : a < 0 ? a + Math.abs(b) : -Math.abs(b) },
+        { id: 'D', text: 'Hop forward if either number is negative. Otherwise hop back.', f: (a, b) => (a < 0 || b < 0) ? a + Math.abs(b) : a - Math.abs(b) }
+      ],
+      board: [[7, 3], [3, 7], [4, -4], [-3, 5], [-3, -5], [-6, -2], [0, 4], [5, 0]],
+      win: "Card B passes all 8. Hop back for a positive, hop forward for a negative. That is Owl's rule: add the opposite.",
+      compare: { a: -3, b: -5, label: 'Compare Bunny and Owl' } }
+  }
+};
+const DEPTHS = ['shallow', 'middle', 'deep'];
+let DEPTH = 'shallow';
+const Dp = () => D[DEPTH];
+const R = (k) => Dp().rules[k];
+const F = (n) => Dp().fmt(n);
+const FB = (n) => Dp().fmtB(n);
+const probText = (a, b) => DEPTH === 'middle' ? sgn(a) + ' − ' + (b < 0 ? '(' + sgn(b) + ')' : b) : sgn(a) + ' − ' + (b < 0 ? '(' + sgn(b) + ')' : b);
+function ctxText(a, b, kind) {
+  if (DEPTH !== 'middle') return '';
+  kind = kind || (b > 0 ? 'drop' : 'warmer');
+  return kind === 'drop' ? 'It was ' + sgn(a) + '°. It dropped ' + b + '°. What is it now?' : 'How much warmer is ' + sgn(a) + '° than ' + sgn(b) + '°?';
+}
+const groupAnswer = (g, a, b) => g === 'right' ? a - b : R(g).f(a, b);
+const groupName = (g) => g === 'right' ? Dp().rightName : R(g).name + "'s rule";
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const checks = (a, b, x) => x + b === a;
+const breaks = (k, a, b) => R(k).f(a, b) !== a - b;
+function thought(k, a, b) { return k === 'right' ? R('bunny').think(a, b) : R(k).think(a, b); }
+function checkWords(a, b, x) {
+  const L = x + b;
+  return 'Start at ' + F(x) + ' and add back ' + FB(b) + '. ' + (L === a ? 'You land on ' + F(a) + ', the first number. It checks.' : 'You land on ' + F(L) + ', not ' + F(a) + '. It does not check.');
+}
+function patternCounterexample(k, pat, avoid) {
+  const seen = new Set((avoid || []).map(r => r.a + ',' + r.b));
+  let first = null;
+  for (const [a, b] of Dp().all()) {
+    if (pat.p(a, b) !== breaks(k, a, b)) { if (!seen.has(a + ',' + b)) return { a: a, b: b }; if (!first) first = { a: a, b: b }; }
+  }
+  return first;
+}
+
+/* ================= Sets and mysteries ================= */
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function turnSet(seed) {
+  const r = rng(seed), ri = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+  return Dp().turn(ri).map(g => { const p = g(); return { a: p[0], b: p[1], kind: p[2] }; });
+}
+function mysteryUnique(ex, g) {
+  return Dp().groups.filter(o => o !== g).every(o => ex.some(e => groupAnswer(o, e.a, e.b) !== groupAnswer(g, e.a, e.b)));
+}
+function makeMystery(g, seed) {
+  const r = rng(seed), ri = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+  const dp = Dp();
+  for (let t = 0; t < 40000; t++) {
+    const ex = [];
+    let guard = 0;
+    while (ex.length < 3 && guard++ < 50) {
+      const [a, b] = dp.rand(ri, r);
+      if (!dp.inRange(a, b) || (a === 0 && b === 0) || ex.some(e => e.a === a && e.b === b)) continue;
+      ex.push({ a: a, b: b, say: groupAnswer(g, a, b) });
+    }
+    if (ex.length < 3 || !mysteryUnique(ex, g)) continue;
+    if (g !== 'right' && !(ex.some(e => e.say === e.a - e.b) && ex.some(e => e.say !== e.a - e.b))) continue;
+    const [pa, pb] = dp.rand(ri, r);
+    if (!dp.inRange(pa, pb) || ex.some(e => e.a === pa && e.b === pb)) continue;
+    const say = groupAnswer(g, pa, pb);
+    if (g !== 'right' && say === pa - pb) continue;
+    if (dp.groups.filter(o => o !== g && groupAnswer(o, pa, pb) === say).length > 0) continue;
+    return { g: g, ex: ex, p: { a: pa, b: pb, say: say } };
+  }
+  return null;
+}
+function mysterySet(seed) {
+  const r = rng(seed), order = Dp().wrong.slice();
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+  return order.map((g, i) => makeMystery(g, seed * 7 + i + 1));
+}
+function validateMystery(g, probs, pred) {
+  const dp = Dp();
+  const all = probs.concat([pred]);
+  if (all.some(p => !dp.inRange(p.a, p.b))) return dp.rangeMsg;
+  const keys = all.map(p => p.a + ',' + p.b);
+  if (new Set(keys).size !== keys.length) return 'Use four different problems.';
+  const ex = probs.map(p => ({ a: p.a, b: p.b, say: groupAnswer(g, p.a, p.b) }));
+  const same = dp.groups.filter(o => o !== g && ex.every(e => groupAnswer(o, e.a, e.b) === e.say));
+  if (same.length) return cap(groupName(same[0])) + ' gives the same three answers, so the group could not tell them apart. Change one problem.';
+  return '';
+}
+
+/* ================= Faces (flat, deadpan) ================= */
+const INK = '#24264A';
+const HEAD = {
+  pip: '<ellipse cx="0" cy="4" rx="17" ry="13" fill="#8BD18E" stroke="' + INK + '" stroke-width="2.5"/><circle cx="-8" cy="-9" r="6.5" fill="#8BD18E" stroke="' + INK + '" stroke-width="2.5"/><circle cx="8" cy="-9" r="6.5" fill="#8BD18E" stroke="' + INK + '" stroke-width="2.5"/><path d="M-11 -9 h6 M5 -9 h6" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/><path d="M-6 8 h12" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/>',
+  crab: '<path d="M-6 -4 L-8 -15 M6 -4 L8 -15" stroke="' + INK + '" stroke-width="2.4"/><circle cx="-8" cy="-16" r="4" fill="#fff" stroke="' + INK + '" stroke-width="2"/><circle cx="8" cy="-16" r="4" fill="#fff" stroke="' + INK + '" stroke-width="2"/><path d="M-11 -16 h6 M5 -16 h6" stroke="' + INK + '" stroke-width="2"/><circle cx="-19" cy="0" r="5" fill="#F08A64" stroke="' + INK + '" stroke-width="2.2"/><circle cx="19" cy="0" r="5" fill="#F08A64" stroke="' + INK + '" stroke-width="2.2"/><ellipse cx="0" cy="5" rx="15" ry="11" fill="#F08A64" stroke="' + INK + '" stroke-width="2.5"/><path d="M-5 7 h10" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/>',
+  magpie: '<circle cx="0" cy="2" r="15" fill="#2E2F45" stroke="' + INK + '" stroke-width="2.5"/><ellipse cx="-4" cy="9" rx="8" ry="5" fill="#fff"/><path d="M13 -2 L22 1 L13 4 Z" fill="#F2C14E" stroke="' + INK + '" stroke-width="2"/><circle cx="5" cy="-4" r="4.2" fill="#fff"/><path d="M1 -4 h8" stroke="' + INK + '" stroke-width="2.2"/>',
+  bunny: '<ellipse cx="-7" cy="-14" rx="4.5" ry="10" fill="#E7E2D8" stroke="' + INK + '" stroke-width="2.4"/><ellipse cx="7" cy="-14" rx="4.5" ry="10" fill="#E7E2D8" stroke="' + INK + '" stroke-width="2.4"/><circle cx="0" cy="4" r="14" fill="#E7E2D8" stroke="' + INK + '" stroke-width="2.5"/><circle cx="-5" cy="2" r="2" fill="' + INK + '"/><circle cx="5" cy="2" r="2" fill="' + INK + '"/><path d="M-2 7 h4 l-2 2 z" fill="#E58FA0" stroke="' + INK + '" stroke-width="1.2"/><path d="M-4 12 h8" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/>',
+  owl: '<path d="M-13 -9 L-11 -19 L-5 -12 M13 -9 L11 -19 L5 -12" fill="#C49A6C" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/><circle cx="0" cy="3" r="16" fill="#C49A6C" stroke="' + INK + '" stroke-width="2.5"/><circle cx="-6" cy="0" r="6" fill="#fff" stroke="' + INK + '" stroke-width="2"/><circle cx="6" cy="0" r="6" fill="#fff" stroke="' + INK + '" stroke-width="2"/><circle cx="-6" cy="1" r="2.2" fill="' + INK + '"/><circle cx="6" cy="1" r="2.2" fill="' + INK + '"/><path d="M-3 7 L0 12 L3 7 Z" fill="#F2C14E" stroke="' + INK + '" stroke-width="1.6"/>',
+  mystery: '<circle cx="0" cy="3" r="16" fill="#D7D2C6" stroke="' + INK + '" stroke-width="2.5" stroke-dasharray="4 3"/><text x="0" y="10" text-anchor="middle" font-size="19" font-weight="700" fill="' + INK + '">?</text>',
+  you: '<circle cx="0" cy="3" r="15" fill="#CFE0F5" stroke="' + INK + '" stroke-width="2.5"/><text x="0" y="8" text-anchor="middle" font-size="12" font-weight="700" fill="' + INK + '">you</text>'
+};
+const headSvg = (k) => '<svg viewBox="-22 -26 44 48" aria-hidden="true">' + (HEAD[k] || HEAD.you) + '</svg>';
+$('#brand-head').innerHTML = HEAD.pip;
+function castCard(k) {
+  const r = R(k);
+  return '<div class="card">' + headSvg(k) + '<div class="nm">' + r.name + '</div>' +
+    (r.right ? '<span class="tag right">Always checks</span>' : '<span class="tag wrong">Sometimes checks</span>') +
+    '<div class="rl">' + r.rule + '</div><div class="qp">"' + r.quip + '"</div></div>';
+}
+function renderCast() { const html = Dp().cast.map(castCard).join(''); $('#cast').innerHTML = html; $('#menu-cast').innerHTML = html; }
+
+/* ================= Speaking (off by default; speaker buttons always work) ================= */
+function speakText(text) {
+  if (OPT.fast || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  setTimeout(() => { const u = new SpeechSynthesisUtterance(text.replace(/−/g, 'minus ').replace(/[()]/g, '').replace(/°/g, ' degrees')); u.rate = 0.95; speechSynthesis.speak(u); }, 40);
+}
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';
+function explain(sel, items) {
+  const box = $(sel);
+  box.innerHTML = '';
+  const all = [];
+  items.forEach(it => {
+    const d = document.createElement('div');
+    d.className = 'say' + (it.cls ? ' ' + it.cls : '');
+    d.innerHTML = headSvg(it.who) + '<div style="flex:1">' + (it.title ? '<b>' + it.title + '</b>' : '') + '<span>' + it.text + '</span></div>';
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'spk'; b.innerHTML = SPK; b.setAttribute('aria-label', 'Read this aloud');
+    const words = (it.title ? it.title + ' ' : '') + it.text;
+    b.addEventListener('click', () => speakText(words));
+    d.appendChild(b);
+    box.appendChild(d);
+    all.push(words);
+  });
+  $('#live').textContent = all.join(' ');
+  if (OPT.voice) speakText(all.join(' '));
+}
+
+/* ================= The number line ================= */
+/* Middle and Deep: one tick per number. Shallow: an open number line with friendly ticks. */
+let SC = null;
+function newScene(svgSel, a, b, pts) {
+  SC = { svg: $(svgSel), a: a, b: b, pts: [a, b].concat(DEPTH === 'shallow' ? [] : [0]).concat(pts || []), tokens: [], act: [], checks: [], target: true, scaled: Dp().scaled, note: '' };
+  render();
+  return SC;
+}
+function win() {
+  let lo = Math.min.apply(null, SC.pts), hi = Math.max.apply(null, SC.pts);
+  if (SC.scaled) {
+    const pad = Math.max(2, Math.round((hi - lo) * 0.08));
+    lo -= pad; hi += pad;
+    if (hi - lo < 12) { const c = (hi + lo) / 2; lo = Math.floor(c - 6); hi = Math.ceil(c + 6); }
+    return [Math.max(0, lo), hi];
+  }
+  lo -= 1; hi += 1;
+  while (hi - lo < 16) { lo--; hi++; }
+  return [lo, hi];
+}
+function render() {
+  if (!SC) return;
+  const svg = SC.svg;
+  const w = Math.max(300, svg.parentNode.clientWidth || 900);
+  const lineY = 104, rowsTop = lineY + 64;
+  const H = SC.checks.length ? rowsTop + SC.checks.length * 86 + 4 : lineY + 48;
+  const m = 30;
+  let lo, hi, u, X;
+  if (SC.scaled) {
+    /* Open number line: only the numbers that matter. Big gaps shrink, small jumps stay readable. */
+    const bp = new Set(SC.pts);
+    SC.act.forEach(a => { bp.add(a.from); bp.add(a.to); });
+    SC.checks.forEach(c => { bp.add(c.x); bp.add(c.x + c.b); });
+    const pts = Array.from(bp).sort((p, q) => p - q);
+    lo = pts[0]; hi = pts[pts.length - 1];
+    const wts = []; let tot = 0;
+    for (let i = 1; i < pts.length; i++) { const g = 1 + Math.log2(Math.max(1, pts[i] - pts[i - 1])); wts.push(g); tot += g; }
+    const xs = [m + 24];
+    for (let i = 0; i < wts.length; i++) xs.push(xs[i] + (w - 2 * m - 48) * wts[i] / tot);
+    X = (n) => {
+      if (pts.length === 1) return w / 2;
+      if (n <= pts[0]) return xs[0];
+      if (n >= pts[pts.length - 1]) return xs[xs.length - 1];
+      let i = 1; while (pts[i] < n) i++;
+      return xs[i - 1] + (n - pts[i - 1]) / (pts[i] - pts[i - 1]) * (xs[i] - xs[i - 1]);
+    };
+    SC.bp = pts;
+    u = 40;
+  } else {
+    [lo, hi] = win();
+    u = (w - 2 * m) / (hi - lo);
+    X = (n) => m + (n - lo) * u;
+  }
+  const h = SC.scaled ? 30 : Math.max(14, Math.min(u * 0.7, 30));
+  const s = [];
+  s.push('<defs>' + [['f', '#1E8C7E'], ['k', '#D4573A'], ['c', '#6B4FA0']].map(([id, c]) => '<marker id="m' + id + '" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="' + c + '"/></marker>').join('') + '</defs>');
+  if (!SC.scaled) {
+    const z = Math.max(0, Math.min(w, X(0)));
+    s.push('<rect x="0" y="0" width="' + z + '" height="' + (lineY + 42) + '" fill="#E6EEF8"/><rect x="' + z + '" y="0" width="' + (w - z) + '" height="' + (lineY + 42) + '" fill="#FFF0D4"/>');
+    if (z > 90) s.push('<text x="8" y="18" font-size="13" fill="#4A4B6B">below zero</text>');
+    if (w - z > 90) s.push('<text x="' + (w - 8) + '" y="18" font-size="13" fill="#4A4B6B" text-anchor="end">above zero' + (DEPTH === 'middle' ? ' (degrees)' : '') + '</text>');
+  } else {
+    s.push('<rect x="0" y="0" width="' + w + '" height="' + (lineY + 42) + '" fill="#FFF0D4"/>');
+  }
+  if (SC.target && SC.checks.length) s.push('<line x1="' + X(SC.a) + '" x2="' + X(SC.a) + '" y1="' + (lineY + 12) + '" y2="' + (H - 6) + '" stroke="#A87900" stroke-width="2" stroke-dasharray="5 5"/>');
+  s.push('<line x1="' + (X(lo) - 12) + '" x2="' + (X(hi) + 12) + '" y1="' + lineY + '" y2="' + lineY + '" stroke="' + INK + '" stroke-width="3"/>');
+  const keys = new Set([SC.a, SC.b].concat(SC.scaled ? [] : [0]).concat(SC.keys || []));
+  if (SC.scaled) {
+    /* Mark every key point; label the first and second numbers first, then any others that have room. */
+    const drawn = [];
+    const order = [SC.a, SC.b].concat(SC.bp.filter(n => n !== SC.a && n !== SC.b));
+    SC.bp.forEach(n => s.push('<line x1="' + X(n) + '" x2="' + X(n) + '" y1="' + (lineY - 9) + '" y2="' + (lineY + 9) + '" stroke="' + INK + '" stroke-width="2.5"/>'));
+    order.forEach(n => {
+      if (n < lo || n > hi) return;
+      const x = X(n), key = n === SC.a || n === SC.b;
+      if (drawn.some(d => Math.abs(d - x) < 30)) return;
+      drawn.push(x);
+      s.push('<text x="' + x + '" y="' + (lineY + 30) + '" text-anchor="middle" font-size="' + (key ? 17 : 14) + '" font-weight="' + (key ? 700 : 400) + '" fill="' + INK + '">' + n + '</text>');
+    });
+  } else {
+    const step = u >= 26 ? 1 : u >= 13 ? 2 : 5;
+    for (let n = lo; n <= hi; n++) {
+      const big = n === 0;
+      s.push('<line x1="' + X(n) + '" x2="' + X(n) + '" y1="' + (lineY - (big ? 11 : 7)) + '" y2="' + (lineY + (big ? 11 : 7)) + '" stroke="' + INK + '" stroke-width="' + (big ? 3.5 : 2) + '"/>');
+      const key = keys.has(n);
+      if (n % step === 0 || key) s.push('<text x="' + X(n) + '" y="' + (lineY + 30) + '" text-anchor="middle" font-size="' + (key ? 17 : 14) + '" font-weight="' + (key ? 700 : 400) + '" fill="' + INK + '">' + sgn(n) + '</text>');
+    }
+  }
+  if (SC.target) s.push('<circle cx="' + X(SC.a) + '" cy="' + lineY + '" r="11" fill="none" stroke="#A87900" stroke-width="3"/>');
+  SC.act.forEach(arc => {
+    const x1 = X(arc.from), x2 = X(arc.to), xm = (x1 + x2) / 2, fwd = arc.to > arc.from, c = fwd ? '#1E8C7E' : '#D4573A';
+    if (arc.many) {
+      /* Many one-step hops, drawn as a run of small humps. */
+      const n = Math.min(arc.many, 120), dx = (x2 - x1) / n, hh = Math.min(10, Math.abs(dx) * 0.8 + 3);
+      let d = 'M' + x1 + ' ' + (lineY - 6);
+      for (let i = 1; i <= n; i++) d += ' Q' + (x1 + dx * (i - 0.5)) + ' ' + (lineY - 6 - 2 * hh) + ' ' + (x1 + dx * i) + ' ' + (lineY - 6);
+      s.push('<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="2"/>');
+      s.push('<text x="' + xm + '" y="' + (lineY - 30) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#8A2E18">' + arc.many + ' hops</text>');
+      return;
+    }
+    const hgt = SC.scaled ? Math.min(46, 14 + Math.abs(x2 - x1) * 0.25) : h;
+    s.push('<path d="M' + x1 + ' ' + (lineY - 6) + ' Q' + xm + ' ' + (lineY - 6 - 2 * hgt) + ' ' + x2 + ' ' + (lineY - 6) + '" fill="none" stroke="' + c + '" stroke-width="3" marker-end="url(#m' + (fwd ? 'f' : 'k') + ')"/>');
+    const lab = arc.label !== undefined ? arc.label : (u >= 18 ? arc.n : null);
+    if (lab !== null && lab !== undefined) {
+      const wide = String(lab).length > 2;
+      s.push('<rect x="' + (xm - (wide ? 18 : 10)) + '" y="' + (lineY - 6 - hgt - 10) + '" width="' + (wide ? 36 : 20) + '" height="20" rx="9" fill="' + (fwd ? '#FFD45C' : '#FFC9B8') + '" stroke="' + (fwd ? '#A87900' : '#A63B22') + '" stroke-width="2"/><text x="' + xm + '" y="' + (lineY - 6 - hgt + 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + INK + '">' + lab + '</text>');
+    }
+  });
+  SC.tokens.forEach(t => {
+    const sc = SC.scaled ? 0.95 : Math.max(0.7, Math.min(u / 34, 1.05));
+    s.push('<g transform="translate(' + X(t.pos) + ' ' + (lineY - 24 - (t.lift || 0)) + ') scale(' + sc.toFixed(2) + ')">' + HEAD[t.who] + '</g>');
+  });
+  if (SC.note) s.push('<text x="' + (w / 2) + '" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="' + INK + '">' + SC.note + '</text>');
+  SC.checks.forEach((c, i) => {
+    const y = rowsTop + i * 86 + 16;
+    s.push('<text x="' + (w / 2) + '" y="' + (y - 26) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#6B4FA0">' + c.label + '</text>');
+    s.push('<line x1="' + X(lo) + '" x2="' + X(hi) + '" y1="' + y + '" y2="' + y + '" stroke="#D8CDE8" stroke-width="2"/>');
+    c.arcs.forEach(arc => {
+      const x1 = X(arc.from), x2 = X(arc.to), xm = (x1 + x2) / 2, ch = SC.scaled ? 18 : Math.min(h, 16);
+      s.push('<path d="M' + x1 + ' ' + y + ' Q' + xm + ' ' + (y + 2 * ch) + ' ' + x2 + ' ' + y + '" fill="none" stroke="#6B4FA0" stroke-width="3" marker-end="url(#mc)"/>');
+      if (arc.label) s.push('<text x="' + xm + '" y="' + (y + ch + 18) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#6B4FA0">' + arc.label + '</text>');
+    });
+    s.push('<circle cx="' + X(c.x) + '" cy="' + y + '" r="6" fill="#6B4FA0"/>');
+    s.push('<text x="' + X(c.x) + '" y="' + (y - 9) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#6B4FA0">' + sgn(c.x) + '</text>');
+    if (c.done) {
+      const L = c.x + c.b, col = c.ok ? '#1F6B2A' : '#A3261B';
+      s.push('<circle cx="' + X(L) + '" cy="' + y + '" r="10" fill="none" stroke="' + col + '" stroke-width="3"/>');
+      const tx = Math.max(60, Math.min(w - 60, X(L)));
+      s.push('<text x="' + tx + '" y="' + (y + 2 * (SC.scaled ? 18 : Math.min(h, 16)) + (SC.scaled ? 32 : 14)) + '" text-anchor="middle" font-size="14" font-weight="700" fill="' + col + '">' + (c.ok ? 'checks' : 'lands on ' + sgn(L)) + '</text>');
+    }
+  });
+  svg.setAttribute('viewBox', '0 0 ' + w + ' ' + H);
+  svg.setAttribute('height', H);
+  svg.innerHTML = s.join('');
+}
+function dur(ms) { return OPT.fast ? 0 : OPT.calm ? Math.min(ms, 60) : ms; }
+function wait(ms) { return new Promise(r => { const d = dur(ms); if (d <= 0) r(); else setTimeout(r, d); }); }
+function tween(ms, fn) {
+  return new Promise(res => {
+    const d = dur(ms);
+    if (d <= 0) { fn(1); res(); return; }
+    const t0 = performance.now();
+    const st = (t) => { const k = Math.min(1, (t - t0) / d); fn(k); if (k < 1) requestAnimationFrame(st); else res(); };
+    requestAnimationFrame(st);
+  });
+}
+function token(who, pos) {
+  let tok = SC.tokens.find(t => t.who === who);
+  if (!tok) { tok = { who: who, pos: pos, lift: 0 }; SC.tokens.push(tok); }
+  tok.pos = pos; tok.lift = 0;
+  return tok;
+}
+/* One hop at a time. Long runs (Pip counting back by ones from 403) slide with a running count. */
+async function walk(who, start, steps) {
+  const sc = SC;
+  if (sc.scaled && sc.pts.indexOf(start + steps) < 0) sc.pts.push(start + steps);
+  const tok = token(who, start);
+  render();
+  await wait(250);
+  const d = Math.sign(steps), n = Math.abs(steps);
+  if (n > 30) {
+    await tween(2200, (e) => { if (SC !== sc) return; const k = Math.round(n * e); tok.pos = start + d * n * e; tok.lift = 8 * Math.abs(Math.sin(e * n * Math.PI / 4)); sc.note = 'hop ' + k + '…'; render(); });
+    if (SC !== sc) return;
+    tok.pos = start + steps; tok.lift = 0; sc.note = '';
+    sc.act.push({ from: start, to: start + steps, many: n });
+    render();
+    return;
+  }
+  for (let k = 1; k <= n; k++) {
+    const from = start + (k - 1) * d, to = from + d;
+    await tween(n > 10 ? 150 : 230, (e) => { if (SC !== sc) return; tok.pos = from + d * e; tok.lift = 4 * 18 * e * (1 - e); render(); });
+    if (SC !== sc) return;
+    tok.pos = to; tok.lift = 0;
+    sc.act.push({ from: from, to: to, n: k });
+    render();
+  }
+}
+/* Bunny's friendly jumps on the open number line. */
+async function jumps(who, list) {
+  const sc = SC;
+  list.forEach(([p, q]) => { if (sc.pts.indexOf(p) < 0) sc.pts.push(p); if (sc.pts.indexOf(q) < 0) sc.pts.push(q); });
+  const tok = token(who, list[0][0]);
+  render();
+  await wait(250);
+  for (const [from, to] of list) {
+    await tween(500, (e) => { if (SC !== sc) return; tok.pos = from + (to - from) * e; tok.lift = 4 * 30 * e * (1 - e); render(); });
+    if (SC !== sc) return;
+    tok.pos = to; tok.lift = 0;
+    sc.act.push({ from: from, to: to, label: '+' + (to - from) });
+    render();
+    await wait(150);
+  }
+}
+async function jumpTo(who, x) {
+  const sc = SC;
+  sc.tokens.push({ who: who, pos: x, lift: 0 });
+  await tween(300, (e) => { if (SC !== sc) return; sc.tokens[sc.tokens.length - 1].lift = 30 * (1 - e); render(); });
+}
+async function actOut(who, a, b) {
+  if (who === 'right') who = Dp().rightFace;
+  if (DEPTH === 'shallow') {
+    if (who === 'pip') return walk('pip', a, -b);
+    if (who === 'bunny') return jumps('bunny', friendlyJumps(b, a));
+    if (who === 'owl') {
+      /* Owl slides both numbers up by the same amount; the gap between them stays the same. */
+      const k = owlShift(b);
+      if (!k) return jumpTo('owl', a - b);
+      await jumps('owl', [[b, b + k]]);
+      await jumps('owl', [[a, a + k]]);
+      return;
+    }
+    return jumpTo(who, R(who).f(a, b));
+  }
+  if (DEPTH === 'middle' && who === 'pip') {
+    const x = R('pip').f(a, b);
+    if (a > 0) await walk('pip', a, -Math.min(Math.abs(b), a));
+    if (!SC.tokens.length || SC.tokens[SC.tokens.length - 1].pos !== x) { SC.tokens = []; await jumpTo('pip', x); }
+    return;
+  }
+  if (who === 'pip') return walk('pip', a, -Math.abs(b));
+  if (who === 'owl') return walk('owl', a, -b);
+  if (who === 'bunny') return walk('bunny', b, a - b);
+  return jumpTo(who, R(who).f(a, b));
+}
+/* Adding back: start at the answer, add the second number. */
+async function runCheck(x, label) {
+  const sc = SC;
+  const c = { label: label, x: x, b: sc.b, arcs: [], done: false, ok: false };
+  sc.checks.push(c);
+  render();
+  await wait(250);
+  if (sc.scaled) {
+    c.arcs.push({ from: x, to: x + sc.b, label: '+' + sc.b });
+  } else {
+    const d = Math.sign(sc.b);
+    for (let k = 1; k <= Math.abs(sc.b); k++) {
+      if (SC !== sc) return false;
+      c.arcs.push({ from: x + (k - 1) * d, to: x + k * d });
+      render();
+      await wait(Math.abs(sc.b) > 8 ? 90 : 150);
+    }
+  }
+  c.done = true; c.ok = checks(sc.a, sc.b, x);
+  render();
+  return c.ok;
+}
+
+/* ================= Screens ================= */
+const SCREENS = ['menu', 'intro', 'cast', 'turn', 'mys', 'brk', 'fix', 'teach'];
+function show(name) {
+  SCREENS.forEach(s => { $('#scr-' + s).hidden = s !== name; });
+  $('#nav-menu').setAttribute('aria-pressed', String(name === 'menu'));
+  $('#nav-cast').setAttribute('aria-pressed', String(name === 'cast'));
+  $('#nav-teach').setAttribute('aria-pressed', String(name === 'teach'));
+  try { speechSynthesis.cancel(); } catch (e) {}
+  window.scrollTo(0, 0);
+}
+function button(label, cls, fn) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = label;
+  b.addEventListener('click', fn);
+  return b;
+}
+function ctl(sel, items) { const box = $(sel); box.innerHTML = ''; items.forEach(i => box.appendChild(i)); }
+function parseNum(v) {
+  const t = String(v).replace(/−/g, '-').replace(/[\s,°]/g, '');
+  if (!/^[-+]?\d+$/.test(t)) return null;
+  return parseInt(t, 10);
+}
+function wireSign(btnSel, inSel) {
+  $(btnSel).addEventListener('click', () => {
+    const inp = $(inSel), v = inp.value.trim();
+    inp.value = v.startsWith('-') || v.startsWith('−') ? v.slice(1) : '−' + v;
+    inp.focus();
+  });
+}
+const DONE = {};
+let busy = false;
+
+/* ---------- Menu ---------- */
+const MENU = [
+  { id: 'intro', name: 'Watch the opener', sub: 'Where the first rule runs into trouble.', go: () => intro(0) },
+  { id: 'turn', name: 'Your turn', sub: 'Solve, then add back. Find out whose rule you used.', go: () => startTurn() },
+  { id: 'mys', name: 'Mystery character', sub: 'Three answers, one hidden rule. Predict its next one.', go: () => startMystery() },
+  { id: 'brk', name: 'Break the rule', sub: 'Find problems that break a rule. Then the pattern.', go: () => startBreak() },
+  { id: 'fix', name: 'Fix the rule', sub: 'Four fixes. Only one passes every check.', go: () => startFix() }
+];
+function setDepth(d) {
+  DEPTH = d;
+  renderCast();
+  goMenu();
+}
+function goMenu() {
+  const dbox = $('#depths');
+  dbox.innerHTML = '';
+  DEPTHS.forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'depth-btn'; b.setAttribute('aria-pressed', String(k === DEPTH));
+    b.innerHTML = '<b>' + D[k].name + '</b><span>' + D[k].grade + ': ' + D[k].sub + '</span>';
+    b.addEventListener('click', () => setDepth(k));
+    dbox.appendChild(b);
+  });
+  const box = $('#menu');
+  box.innerHTML = '';
+  MENU.forEach(m => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span class="nm">' + (m.id === 'fix' ? Dp().fix.title : m.name) + '</span><span class="sub">' + m.sub + '</span>' + (DONE[DEPTH + m.id] ? '<span class="done">Done once</span>' : '');
+    b.addEventListener('click', m.go);
+    box.appendChild(b);
+  });
+  $('#cast-title').textContent = 'The rules at the ' + Dp().name.toLowerCase() + ' depth';
+  renderCast();
+  show('menu');
+}
+
+/* ---------- Opener: every rule tries the same problem ---------- */
+let INTRO = {};
+function renderRoll(step) {
+  const order = Dp().cast;
+  $('#intro-roll').innerHTML = order.map((k, i) => {
+    const r = INTRO[k];
+    const state = r ? '<b class="' + (r.ok ? 'okt' : 'not') + '">' + F(r.x) + (r.ok ? ', checks' : ', does not check') + '</b>' : (step === i + 1 ? '<b>trying…</b>' : '<span style="color:#4A4B6B">waiting</span>');
+    return '<div class="card roll' + (step === i + 1 ? ' now' : '') + '">' + headSvg(k) + '<div class="nm">' + R(k).name + '</div><div>' + state + '</div></div>';
+  }).join('');
+}
+async function intro(step) {
+  show('intro');
+  DONE[DEPTH + 'intro'] = true;
+  const dp = Dp(), sh = dp.show, order = dp.cast;
+  $('#intro-title').textContent = dp.name + ': meet the rules';
+  $('#intro-ctx').textContent = ctxText(sh.a, sh.b, sh.kind);
+  $('#intro-prob').textContent = probText(sh.a, sh.b) + ' = ?';
+  if (step === 0) INTRO = {};
+  renderRoll(step);
+  busy = true;
+  ctl('#intro-ctl', []);
+  if (step === 0) {
+    newScene('#intro-svg', sh.a, sh.b, [sh.a - sh.b]); SC.target = false; render();
+    explain('#intro-explain', [{ who: 'mystery', title: 'Meet the rules.', text: sh.hello }]);
+    ctl('#intro-ctl', [button('Start with ' + R(order[0]).name, 'go', () => intro(1)), button('Skip to the puzzles', '', goMenu)]);
+  } else if (step <= order.length) {
+    const k = order[step - 1], x = R(k).f(sh.a, sh.b);
+    newScene('#intro-svg', sh.a, sh.b, [x, x + sh.b, sh.a - sh.b]);
+    explain('#intro-explain', [{ who: k, title: R(k).name + "'s rule", text: R(k).rule }]);
+    await actOut(k, sh.a, sh.b);
+    const ok = await runCheck(x, 'Add back: ' + R(k).name + ' said ' + sgn(x));
+    INTRO[k] = { x: x, ok: ok };
+    renderRoll(step);
+    explain('#intro-explain', [{ who: k, cls: ok ? 'ok' : 'no', title: R(k).name + "'s rule: " + R(k).rule, text: thought(k, sh.a, sh.b) },
+      { who: 'you', cls: ok ? 'ok' : 'no', title: 'Add back', text: checkWords(sh.a, sh.b, x) + (ok ? '' : ' ' + (R(k).broke || '')) }]);
+    const next = order[step];
+    ctl('#intro-ctl', [next ? button('Next: ' + R(next).name, 'go', () => intro(step + 1)) : button('See who checked', 'go', () => intro(step + 1)), button('Skip to the puzzles', '', goMenu)]);
+  } else {
+    renderRoll(-1);
+    explain('#intro-explain', order.map(k => ({ who: k, cls: INTRO[k] && INTRO[k].ok ? 'ok' : 'no', title: R(k).name + ' says ' + (INTRO[k] ? F(INTRO[k].x) : '?') + (INTRO[k] && INTRO[k].ok ? '. It checks.' : '. It does not check.'), text: R(k).rule })).concat([{ who: 'mystery', title: 'Your job', text: sh.job }]));
+    ctl('#intro-ctl', [button('Go to the puzzles', 'go', goMenu), button('Watch again', '', () => intro(0))]);
+  }
+  busy = false;
+}
+
+/* ---------- Your turn ---------- */
+let T = null;
+function startTurn(set) {
+  T = { set: set || turnSet(Date.now() % 100000), idx: 0 };
+  show('turn');
+  turnProblem();
+}
+function turnDots() {
+  $('#turn-dots').innerHTML = T.set.length > 1 ? T.set.map((p, i) => '<span class="dot' + (i < T.idx ? ' done' : '') + (i === T.idx ? ' now' : '') + '"></span>').join('') + '<span class="sr">Problem ' + (T.idx + 1) + ' of ' + T.set.length + '</span>' : '';
+}
+function turnProblem() {
+  const p = T.set[T.idx];
+  T.phase = 'answer';
+  $('#turn-ctx').textContent = ctxText(p.a, p.b, p.kind);
+  $('#turn-prob').textContent = probText(p.a, p.b) + ' = ?';
+  $('#turn-in').value = ''; $('#turn-in').disabled = false; $('#turn-go').disabled = false; $('#turn-sign').disabled = false;
+  $('#turn-sign').hidden = DEPTH === 'shallow';
+  $('#turn-err').textContent = '';
+  turnDots();
+  newScene('#turn-svg', p.a, p.b, [p.a - p.b]);
+  SC.target = false; render();
+  explain('#turn-explain', [{ who: 'you', text: 'Type your answer and tap Check it.' + (DEPTH === 'shallow' ? '' : ' Use ± for a number below zero.') }]);
+  ctl('#turn-ctl', []);
+}
+async function turnAnswer(x) {
+  if (busy || !T || T.phase !== 'answer') return;
+  const p = T.set[T.idx];
+  if (x === null || !Dp().answerOk(x)) { $('#turn-err').textContent = DEPTH === 'shallow' ? 'Type a whole number, like 25.' : 'Type a whole number, like 8 or −8.'; return; }
+  $('#turn-err').textContent = '';
+  busy = true;
+  T.phase = 'watch';
+  $('#turn-in').disabled = true; $('#turn-go').disabled = true; $('#turn-sign').disabled = true;
+  const right = x === p.a - p.b;
+  const matches = Dp().wrong.filter(k => R(k).f(p.a, p.b) === x);
+  newScene('#turn-svg', p.a, p.b, [x, x + p.b, p.a - p.b]);
+  const who = right ? 'bunny' : (matches[0] || null);
+  if (who) await actOut(who, p.a, p.b);
+  await runCheck(x, 'Add back: you said ' + sgn(x));
+  T.x = x; T.right = right; T.matches = matches;
+  const items = [];
+  if (right) {
+    const rightNames = Dp().cast.filter(k => R(k).right).map(k => R(k).name);
+    items.push({ who: 'bunny', cls: 'ok', title: 'That is ' + listJoin(rightNames.map(n => n + "'s rule")) + '.', text: thought('bunny', p.a, p.b) });
+    const lucky = matches.map(k => R(k).name);
+    if (lucky.length) items.push({ who: matches[0], text: listJoin(lucky) + (lucky.length > 1 ? ' get' : ' gets') + ' this one right too. ' + (lucky.length > 1 ? 'Their rules just happen' : 'That rule just happens') + ' to work here.' });
+  } else if (matches.length) {
+    const names = matches.map(k => R(k).name);
+    items.push({ who: matches[0], cls: 'no', title: names.length > 1 ? names.join("'s rule and ") + "'s rule both say " + F(x) + '.' : "That's " + names[0] + "'s rule.", text: matches.map(k => thought(k, p.a, p.b)).join(' ') });
+  } else {
+    items.push({ who: 'you', cls: 'no', text: 'None of the rules here gives ' + F(x) + '.' });
+  }
+  items.push({ who: 'you', cls: right ? 'ok' : 'no', title: 'Add back', text: checkWords(p.a, p.b, x) });
+  explain('#turn-explain', items);
+  busy = false;
+  if (right) { T.phase = 'done'; ctl('#turn-ctl', [button(T.idx < T.set.length - 1 ? 'Next problem' : 'Finish', 'go', turnNext)]); }
+  else { T.phase = 'wrong'; ctl('#turn-ctl', [button('Try another answer', 'go', turnRetry), button("Show Bunny's way", '', turnBunny)]); }
+}
+function turnRetry() {
+  if (busy || !T) return;
+  T.phase = 'answer';
+  $('#turn-in').disabled = false; $('#turn-go').disabled = false; $('#turn-sign').disabled = false;
+  $('#turn-in').select(); $('#turn-in').focus();
+  ctl('#turn-ctl', []);
+}
+async function turnBunny() {
+  if (busy || !T) return;
+  busy = true;
+  const p = T.set[T.idx], t = p.a - p.b;
+  ctl('#turn-ctl', []);
+  SC.pts.push(t, t + p.b);
+  SC.tokens = []; SC.act = [];
+  render();
+  await actOut('bunny', p.a, p.b);
+  await runCheck(t, "Add back: Bunny's " + sgn(t));
+  explain('#turn-explain', [{ who: 'bunny', cls: 'ok', title: "Bunny's way", text: thought('bunny', p.a, p.b) },
+    { who: 'you', cls: 'ok', title: 'Add back', text: checkWords(p.a, p.b, t) }]);
+  T.phase = 'done';
+  busy = false;
+  ctl('#turn-ctl', [button(T.idx < T.set.length - 1 ? 'Next problem' : 'Finish', 'go', turnNext)]);
+}
+function turnNext() {
+  if (busy || !T) return;
+  if (T.idx < T.set.length - 1) { T.idx++; turnProblem(); return; }
+  DONE[DEPTH + 'turn'] = true;
+  T.phase = 'finished';
+  turnDots();
+  explain('#turn-explain', [{ who: 'bunny', cls: 'ok', title: T.set.length + ' problems checked.', text: 'Every answer got added back, right or wrong. That is the habit.' }]);
+  ctl('#turn-ctl', [button('Back to puzzles', 'go', goMenu), button('Six more', '', () => startTurn())]);
+}
+$('#turn-go').addEventListener('click', () => turnAnswer(parseNum($('#turn-in').value)));
+$('#turn-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') turnAnswer(parseNum($('#turn-in').value)); });
+$('#turn-in').addEventListener('input', () => { $('#turn-err').textContent = ''; });
+wireSign('#turn-sign', '#turn-in');
+
+/* ---------- Mystery character ---------- */
+let M = null;
+function startMystery(list) {
+  M = { list: (list || mysterySet(Date.now() % 100000)).filter(Boolean), idx: 0 };
+  show('mys');
+  mysteryShow();
+}
+function mysteryShow() {
+  const my = M.list[M.idx];
+  M.phase = 'predict'; M.tries = 0;
+  $('#mys-dots').innerHTML = M.list.length > 1 ? M.list.map((x, i) => '<span class="dot' + (i < M.idx ? ' done' : '') + (i === M.idx ? ' now' : '') + '"></span>').join('') : '';
+  const rows = $('#mys-rows');
+  rows.innerHTML = '';
+  my.ex.forEach((e, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="big">' + probText(e.a, e.b) + '</td><td class="big">' + F(e.say) + '</td><td></td>';
+    const b = button('Add back', '', () => mysteryCheckRow(i));
+    b.setAttribute('aria-label', 'Add back to check the mystery answer for ' + probText(e.a, e.b));
+    tr.lastChild.appendChild(b);
+    rows.appendChild(tr);
+  });
+  $('#mys-q').textContent = 'What will the mystery say for ' + probText(my.p.a, my.p.b) + '?';
+  $('#mys-in').value = ''; $('#mys-in').disabled = false; $('#mys-go').disabled = false; $('#mys-sign').disabled = false;
+  $('#mys-sign').hidden = DEPTH === 'shallow';
+  $('#mys-err').textContent = '';
+  $('#mys-cards').hidden = true;
+  newScene('#mys-svg', my.p.a, my.p.b, []);
+  SC.target = false; render();
+  explain('#mys-explain', [{ who: 'mystery', text: DEPTH === 'shallow' ? 'Look at what the mystery does in each column. Then predict.' : 'Look for what the mystery does with zero, the signs and the sizes. Then predict.' }]);
+  ctl('#mys-ctl', []);
+}
+async function mysteryCheckRow(i) {
+  if (busy || !M) return;
+  busy = true;
+  const e = M.list[M.idx].ex[i];
+  newScene('#mys-svg', e.a, e.b, [e.say, e.say + e.b]);
+  await runCheck(e.say, 'Add back: the mystery said ' + sgn(e.say));
+  explain('#mys-explain', [{ who: 'mystery', cls: checks(e.a, e.b, e.say) ? 'ok' : 'no', title: probText(e.a, e.b) + ' = ' + F(e.say) + '?', text: checkWords(e.a, e.b, e.say) }]);
+  busy = false;
+}
+function mysteryPredict(x) {
+  if (busy || !M || M.phase !== 'predict') return;
+  const my = M.list[M.idx];
+  if (x === null || !Dp().answerOk(x)) { $('#mys-err').textContent = 'Type a whole number.'; return; }
+  $('#mys-err').textContent = '';
+  if (x === my.p.say) { mysteryToCards('Yes. The mystery says ' + F(x) + '. You have its rule in your head. Now name it.'); return; }
+  M.tries++;
+  const items = [{ who: 'mystery', cls: 'no', text: 'The mystery would not say ' + F(x) + '. Look at its three answers again.' }];
+  if (x === my.p.a - my.p.b) items.push({ who: 'bunny', text: F(x) + ' is the right answer, but the mystery does not follow a right rule here. Predict what it would say.' });
+  explain('#mys-explain', items);
+  if (M.tries >= 2) ctl('#mys-ctl', [button('Show me what it says', '', () => mysteryToCards('The mystery says ' + F(my.p.say) + '. Now, whose rule gives that?'))]);
+}
+function mysteryToCards(msg) {
+  const my = M.list[M.idx];
+  M.phase = 'card';
+  $('#mys-in').value = sgn(my.p.say); $('#mys-in').disabled = true; $('#mys-go').disabled = true; $('#mys-sign').disabled = true;
+  ctl('#mys-ctl', []);
+  explain('#mys-explain', [{ who: 'mystery', cls: 'ok', text: msg }]);
+  const box = $('#mys-picks');
+  box.innerHTML = '';
+  Dp().groups.forEach(g => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = headSvg(g === 'right' ? Dp().rightFace : g) + '<b>' + (g === 'right' ? Dp().rightCard : R(g).name) + '</b><span style="font-size:.9rem">' + (g === 'right' ? 'A rule that always checks' : R(g).rule) + '</span>';
+    b.addEventListener('click', () => mysteryPick(g));
+    box.appendChild(b);
+  });
+  $('#mys-cards').hidden = false;
+}
+async function mysteryPick(g) {
+  if (busy || !M || M.phase !== 'card') return;
+  const my = M.list[M.idx];
+  const rows = Array.from(document.querySelectorAll('#mys-rows tr'));
+  rows.forEach(r => r.classList.remove('flag'));
+  const missIdx = my.ex.findIndex(e => groupAnswer(g, e.a, e.b) !== e.say);
+  if (missIdx >= 0) {
+    const e = my.ex[missIdx];
+    rows[missIdx].classList.add('flag');
+    explain('#mys-explain', [{ who: g === 'right' ? Dp().rightFace : g, cls: 'no', text: cap(groupName(g)) + ' says ' + F(groupAnswer(g, e.a, e.b)) + ' for ' + probText(e.a, e.b) + '. The mystery said ' + F(e.say) + '. Try another rule.' }]);
+    return;
+  }
+  busy = true;
+  M.phase = 'solved';
+  const k = my.g === 'right' ? Dp().rightFace : my.g;
+  newScene('#mys-svg', my.p.a, my.p.b, [my.p.say, my.p.say + my.p.b]);
+  await actOut(k, my.p.a, my.p.b);
+  const ok = await runCheck(my.p.say, 'Add back: ' + R(k).name + ' said ' + sgn(my.p.say));
+  explain('#mys-explain', [{ who: k, cls: 'ok', title: 'It was ' + (my.g === 'right' ? 'a right rule' : R(k).name) + '.', text: '"' + R(k).rule + '" ' + thought(k, my.p.a, my.p.b) },
+    { who: 'you', cls: ok ? 'ok' : 'no', title: 'Add back', text: checkWords(my.p.a, my.p.b, my.p.say) + (ok ? '' : ' ' + (R(k).broke || '')) }]);
+  busy = false;
+  const last = M.idx >= M.list.length - 1;
+  ctl('#mys-ctl', [button(last ? 'Finish' : 'Next mystery', 'go', mysteryNext)]);
+}
+function mysteryNext() {
+  if (busy || !M) return;
+  if (M.idx < M.list.length - 1) { M.idx++; mysteryShow(); return; }
+  DONE[DEPTH + 'mys'] = true;
+  M.phase = 'finished';
+  explain('#mys-explain', [{ who: 'bunny', cls: 'ok', title: 'All mysteries solved.', text: 'You predicted a rule from the outside. That is how you spot it in your own work, too.' }]);
+  ctl('#mys-ctl', [button('Back to puzzles', 'go', goMenu), button('More mysteries', '', () => startMystery())]);
+}
+$('#mys-go').addEventListener('click', () => mysteryPredict(parseNum($('#mys-in').value)));
+$('#mys-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') mysteryPredict(parseNum($('#mys-in').value)); });
+$('#mys-in').addEventListener('input', () => { $('#mys-err').textContent = ''; });
+wireSign('#mys-sign', '#mys-in');
+
+/* ---------- Break the rule ---------- */
+let B = null;
+function startBreak() {
+  B = { who: null, rows: [], asked: false, solved: false };
+  show('brk');
+  const box = $('#brk-picks');
+  box.innerHTML = '';
+  Dp().wrong.forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.k = k; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = headSvg(k) + '<b>' + R(k).name + '</b><span style="font-size:.9rem">' + R(k).rule + '</span>';
+    b.addEventListener('click', () => breakPick(k));
+    box.appendChild(b);
+  });
+  $('#brk-work').hidden = true;
+}
+const START = { shallow: [52, 27], middle: [5, 2], deep: [5, 2] };
+function breakPick(k) {
+  if (busy) return;
+  B = { who: k, rows: [], asked: false, solved: false };
+  document.querySelectorAll('#brk-picks button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+  $('#brk-work').hidden = false;
+  $('#brk-a').value = sgn(START[DEPTH][0]); $('#brk-b').value = sgn(START[DEPTH][1]);
+  $('#brk-pattern').hidden = true;
+  newScene('#brk-svg', START[DEPTH][0], START[DEPTH][1], []); SC.target = false; render();
+  explain('#brk-explain', [{ who: k, text: '"' + R(k).rule + '" ' + R(k).quip }]);
+  breakBoard();
+}
+function breakBoard(flagKeys) {
+  const f = new Set(flagKeys || []);
+  const li = (r) => '<li class="' + (f.has(r.a + ',' + r.b) ? 'flag ' : '') + (r.tool ? 'tool' : '') + '">' + probText(r.a, r.b) + ' → ' + F(r.x) + (r.tool ? " (tool's test)" : '') + '</li>';
+  $('#brk-ok').innerHTML = B.rows.filter(r => r.ok).map(li).join('') || '<li style="font-weight:400">None yet</li>';
+  $('#brk-no').innerHTML = B.rows.filter(r => !r.ok).map(li).join('') || '<li style="font-weight:400">None yet</li>';
+}
+function stepVal(sel, d) {
+  const v = parseNum($(sel).value);
+  const lo = DEPTH === 'shallow' ? 0 : -10, hi = DEPTH === 'shallow' ? 999 : 10;
+  $(sel).value = sgn(Math.max(lo, Math.min(hi, (v === null ? 0 : v) + d)));
+}
+[['#a-dn', '#brk-a', -1], ['#a-up', '#brk-a', 1], ['#b-dn', '#brk-b', -1], ['#b-up', '#brk-b', 1]].forEach(([b, s, d]) => $(b).addEventListener('click', () => stepVal(s, d)));
+async function breakTest(a, b, tool) {
+  if (busy || !B || !B.who) return;
+  if (a === null || b === null || !Dp().inRange(a, b)) { $('#brk-err').textContent = Dp().rangeMsg; return; }
+  $('#brk-err').textContent = '';
+  busy = true;
+  const k = B.who, x = R(k).f(a, b);
+  newScene('#brk-svg', a, b, [x, x + b]);
+  await actOut(k, a, b);
+  const ok = await runCheck(x, 'Add back: ' + R(k).name + ' said ' + sgn(x));
+  if (!B.rows.some(r => r.a === a && r.b === b)) B.rows.push({ a: a, b: b, x: x, ok: ok, tool: !!tool });
+  const nBreaks = B.rows.filter(r => !r.ok).length;
+  const items = [{ who: k, cls: ok ? 'ok' : 'no', text: thought(k, a, b) }, { who: 'you', cls: ok ? 'ok' : 'no', title: 'Add back', text: checkWords(a, b, x) }];
+  if (!ok && nBreaks === 1 && !tool) items.push({ who: k, title: 'You broke ' + R(k).name + "'s rule!", text: R(k).broke + ' Find two more breaks, then look for what they share.' });
+  if (!tool) explain('#brk-explain', items);
+  breakBoard();
+  busy = false;
+  if (nBreaks >= 3 && !B.asked) breakAsk();
+}
+function breakAsk() {
+  B.asked = true;
+  $('#brk-pattern').hidden = false;
+  $('#brk-pq').textContent = R(B.who).name + "'s rule breaks when…";
+  const box = $('#brk-popts');
+  box.innerHTML = '';
+  Dp().patterns.forEach(p => box.appendChild(button('…' + p.text, '', () => breakPattern(p.id))));
+}
+const WHY = {
+  shallow: { crab: 'Smaller from bigger throws away the regrouping. When the top digit is too small, you have to trade from the next column.', magpie: 'Zero on top does not mean "copy the bottom." It means trade from the next column, just like any small top digit.' },
+  middle: { pip: 'A temperature can keep dropping below zero. Zero is not the bottom of a thermometer.', crab: 'Sizes alone throw away which side of zero you are on.' },
+  deep: { pip: 'Pip treats −4 like 4. Subtracting −4 means hopping the other way. That is Owl\'s rule: turn the second number around.', magpie: '"Two minus signs make a plus" is only true when the minus signs are next to each other: a − (−b). Not when the first number is negative.', crab: 'Sizes alone throw away the direction. Direction is the whole point below zero.' }
+};
+async function breakPattern(id) {
+  if (busy || !B) return;
+  const pat = Dp().patterns.find(p => p.id === id), k = B.who;
+  const bad = B.rows.filter(r => pat.p(r.a, r.b) === r.ok);
+  if (pat.owner === k) {
+    breakBoard();
+    B.solved = true; DONE[DEPTH + 'brk'] = true;
+    explain('#brk-explain', [{ who: k, cls: 'ok', title: 'That pattern fits every test on your board.', text: 'The tool also checked ' + Dp().allText + '. ' + R(k).name + "'s rule breaks exactly when " + pat.text + '.' },
+      { who: Dp().rightFace, text: WHY[DEPTH][k] }]);
+    return;
+  }
+  if (bad.length) {
+    breakBoard(bad.map(r => r.a + ',' + r.b));
+    explain('#brk-explain', [{ who: 'you', cls: 'no', title: 'Some of your tests do not fit that pattern.', text: 'Look at the highlighted ones. The pattern would put them in the other column.' }]);
+    return;
+  }
+  const ce = patternCounterexample(k, pat, B.rows);
+  $('#brk-a').value = sgn(ce.a); $('#brk-b').value = sgn(ce.b);
+  await breakTest(ce.a, ce.b, true);
+  breakBoard([ce.a + ',' + ce.b]);
+  explain('#brk-explain', [{ who: 'you', cls: 'no', title: 'It fits your board so far, but here is a test it gets wrong.', text: 'The tool tried ' + probText(ce.a, ce.b) + '. The pattern says it should ' + (pat.p(ce.a, ce.b) ? 'break' : 'check') + ', but ' + R(k).name + "'s rule " + (breaks(k, ce.a, ce.b) ? 'breaks' : 'checks') + '. Try another pattern.' }]);
+}
+$('#brk-go').addEventListener('click', () => breakTest(parseNum($('#brk-a').value), parseNum($('#brk-b').value)));
+
+/* ---------- Fix the rule ---------- */
+let FX = null;
+function startFix() {
+  FX = { card: null };
+  show('fix');
+  const fx = Dp().fix;
+  $('#fix-title').textContent = fx.title;
+  const box = $('#fix-picks');
+  box.innerHTML = '';
+  fx.cards.forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.id = c.id; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<span style="font-size:1.5rem;font-weight:700">' + c.id + '</span><span>' + c.text + '</span>';
+    b.addEventListener('click', () => fixPick(c.id));
+    box.appendChild(b);
+  });
+  fixRows();
+  const [a0, b0] = fx.board[2];
+  newScene('#fix-svg', a0, b0, []); SC.target = false; render();
+  explain('#fix-explain', [{ who: fx.who, text: fx.ask + ' Pick a card and test it.' }]);
+  ctl('#fix-ctl', []);
+}
+const fixCard = (id) => Dp().fix.cards.find(c => c.id === id);
+function fixRows() {
+  const card = FX.card ? fixCard(FX.card) : null;
+  const rows = $('#fix-rows');
+  rows.innerHTML = '';
+  Dp().fix.board.forEach(([a, b], i) => {
+    const tr = document.createElement('tr');
+    const x = card ? card.f(a, b) : null, ok = card ? checks(a, b, x) : null;
+    tr.innerHTML = '<td></td><td class="big">' + (card ? F(x) : '') + '</td><td>' + (card ? (ok ? '<span class="okt">checks</span>' : '<span class="not">breaks</span>') : '') + '</td>';
+    const btn = button(probText(a, b), '', () => fixShow(i));
+    btn.setAttribute('aria-label', 'Show the check for ' + probText(a, b));
+    btn.style.minHeight = '44px';
+    tr.firstChild.appendChild(btn);
+    rows.appendChild(tr);
+  });
+}
+function fixPick(id) {
+  if (busy || !FX) return;
+  FX.card = id;
+  document.querySelectorAll('#fix-picks button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  fixRows();
+  const fx = Dp().fix, c = fixCard(id);
+  const fails = fx.board.filter(([a, b]) => !checks(a, b, c.f(a, b))).length;
+  if (fails) {
+    explain('#fix-explain', [{ who: fx.who, cls: 'no', title: 'Card ' + id + ' breaks on ' + fails + ' of ' + fx.board.length + '.', text: 'Tap a problem marked "breaks" to see it on the line.' }]);
+    ctl('#fix-ctl', []);
+    return;
+  }
+  FX.fixed = true; DONE[DEPTH + 'fix'] = true;
+  explain('#fix-explain', [{ who: fx.who, cls: 'ok', title: 'Card ' + id + ' passes all ' + fx.board.length + '.', text: fx.win }]);
+  ctl('#fix-ctl', fx.compare ? [button(fx.compare.label, 'go', fixCompare), button('Back to puzzles', '', goMenu)] : [button('Back to puzzles', 'go', goMenu)]);
+}
+async function fixShow(i) {
+  if (busy || !FX) return;
+  const [a, b] = Dp().fix.board[i];
+  const c = FX.card ? fixCard(FX.card) : null;
+  busy = true;
+  if (!c) {
+    newScene('#fix-svg', a, b, []);
+    explain('#fix-explain', [{ who: Dp().fix.who, text: 'Pick a card first, then tap a problem to see it on the line.' }]);
+    busy = false; return;
+  }
+  const x = c.f(a, b);
+  newScene('#fix-svg', a, b, [x, x + b]);
+  const ok = await runCheck(x, 'Add back: card ' + c.id + ' says ' + sgn(x));
+  explain('#fix-explain', [{ who: Dp().fix.who, cls: ok ? 'ok' : 'no', title: 'Card ' + c.id + ': ' + probText(a, b) + ' = ' + F(x), text: checkWords(a, b, x) }]);
+  busy = false;
+}
+async function fixCompare() {
+  if (busy) return;
+  busy = true;
+  ctl('#fix-ctl', []);
+  const cmp = Dp().fix.compare, a = cmp.a, b = cmp.b, t = a - b;
+  newScene('#fix-svg', a, b, [t, t + b, b]);
+  if (DEPTH === 'shallow') {
+    await actOut('pip', a, b);
+    explain('#fix-explain', [{ who: 'pip', text: thought('pip', a, b) }]);
+    await wait(900);
+    SC.act = []; SC.tokens = []; SC.pts = [b, a, t]; render();
+    await actOut('bunny', a, b);
+    explain('#fix-explain', [{ who: 'pip', text: 'Pip: ' + b + ' hops.' }, { who: 'bunny', text: 'Bunny: ' + friendlyJumps(b, a).length + ' jumps. ' + thought('bunny', a, b) }]);
+    await wait(900);
+    SC.act = []; SC.tokens = []; render();
+    await actOut('owl', a, b);
+    explain('#fix-explain', [{ who: 'pip', text: 'Pip: ' + b + ' hops.' }, { who: 'bunny', text: 'Bunny: ' + friendlyJumps(b, a).length + ' jumps. ' + thought('bunny', a, b) },
+      { who: 'owl', text: 'Owl: one slide. ' + thought('owl', a, b) },
+      { who: 'you', cls: 'ok', title: 'Three right rules. Some are much faster here.', text: 'When the two numbers are close, counting up or sliding both numbers beats counting back by ones.' }]);
+  } else {
+    await actOut('bunny', a, b);
+    explain('#fix-explain', [{ who: 'bunny', text: thought('bunny', a, b) }]);
+    await wait(900);
+    SC.act = []; SC.tokens = []; render();
+    await actOut('owl', a, b);
+    let agree = 0; Dp().all().forEach(([p, q]) => { if (R('bunny').f(p, q) === R('owl').f(p, q)) agree++; });
+    explain('#fix-explain', [{ who: 'bunny', text: thought('bunny', a, b) }, { who: 'owl', text: thought('owl', a, b) },
+      { who: 'you', cls: 'ok', title: 'Two ways, same answer.', text: 'Bunny measures the gap. Owl adds the opposite. The tool tried ' + Dp().allText + ', and they agree on ' + agree + '.' }]);
+  }
+  busy = false;
+  ctl('#fix-ctl', [button('Back to puzzles', 'go', goMenu)]);
+}
+
+/* ---------- Teachers: make a mystery ---------- */
+function mkRules() {
+  const d = $('#mk-d').value, sel = $('#mk-g');
+  sel.innerHTML = D[d].groups.map(g => '<option value="' + g + '">' + (g === 'right' ? 'A right rule (' + D[d].rightCard + ')' : D[d].rules[g].name + "'s rule") + '</option>').join('');
+  $('#mk-err').textContent = '';
+}
+$('#mk-d').addEventListener('change', mkRules);
+mkRules();
+$('#mk-go').addEventListener('click', () => {
+  const d = $('#mk-d').value, g = $('#mk-g').value;
+  const rd = (s) => parseNum($(s).value);
+  const probs = [1, 2, 3].map(i => ({ a: rd('#mk-a' + i), b: rd('#mk-b' + i) }));
+  const pred = { a: rd('#mk-ap'), b: rd('#mk-bp') };
+  const prev = DEPTH;
+  DEPTH = d;
+  const err = validateMystery(g, probs, pred);
+  if (err) { DEPTH = prev; $('#mk-err').textContent = err; return; }
+  $('#mk-err').textContent = '';
+  renderCast();
+  startMystery([{ g: g, ex: probs.map(p => ({ a: p.a, b: p.b, say: groupAnswer(g, p.a, p.b) })), p: { a: pred.a, b: pred.b, say: groupAnswer(g, pred.a, pred.b) } }]);
+});
+document.querySelectorAll('#scr-teach input').forEach(i => i.addEventListener('input', () => { $('#mk-err').textContent = ''; }));
+
+/* ---------- Wiring ---------- */
+$('#nav-menu').addEventListener('click', goMenu);
+$('#nav-cast').addEventListener('click', () => { renderCast(); show('cast'); });
+$('#nav-teach').addEventListener('click', () => show('teach'));
+$('#nav-voice').addEventListener('click', () => { OPT.voice = !OPT.voice; $('#nav-voice').setAttribute('aria-pressed', String(OPT.voice)); if (!OPT.voice) { try { speechSynthesis.cancel(); } catch (e) {} } });
+let lastW = 0;
+window.addEventListener('resize', () => { const w = window.innerWidth; if (Math.abs(w - lastW) > 8 && !busy) { lastW = w; render(); } });
+goMenu();
+
+/* ---------- For the checks page ---------- */
+window.BZ = {
+  api: { D: D, DEPTHS: DEPTHS, depth: () => DEPTH, setDepth: (d) => { DEPTH = d; renderCast(); }, R: R, groupAnswer: groupAnswer, checks: checks, breaks: breaks, thought: thought,
+         patternCounterexample: patternCounterexample, turnSet: turnSet, makeMystery: makeMystery, mysterySet: mysterySet, mysteryUnique: mysteryUnique,
+         validateMystery: validateMystery, columns: columns, friendlyJumps: friendlyJumps, needsRegroup: needsRegroup, zeroOnTop: zeroOnTop, fmt: F, prob: probText, ctx: ctxText },
+  ui: {
+    fast: (on) => { OPT.fast = !!on; },
+    intro: intro, goMenu: goMenu, setDepth: setDepth,
+    turn: (set) => startTurn(set), answer: (x) => turnAnswer(x), retry: turnRetry, bunny: turnBunny, next: turnNext,
+    mystery: (list) => startMystery(list), predict: (x) => mysteryPredict(x), pick: (g) => mysteryPick(g), mysNext: mysteryNext,
+    breakStart: startBreak, breakPick: breakPick, test: (a, b) => breakTest(a, b), pattern: breakPattern,
+    fix: startFix, fixPick: fixPick, fixShow: fixShow, compare: fixCompare,
+    scene: () => SC && { a: SC.a, b: SC.b, act: SC.act.length, many: SC.act.filter(x => x.many).map(x => x.many), labels: SC.act.map(x => x.label).filter(Boolean), tokens: SC.tokens.map(t => t.who + '@' + t.pos), checks: SC.checks.map(c => ({ x: c.x, done: c.done, ok: c.ok })) },
+    text: (sel) => $(sel).textContent,
+    state: () => ({ T: T && { idx: T.idx, phase: T.phase }, M: M && { idx: M.idx, phase: M.phase }, B: B && { who: B.who, rows: B.rows.length, breaks: B.rows.filter(r => !r.ok).length, asked: B.asked, solved: B.solved }, F: FX && { card: FX.card, fixed: !!FX.fixed } })
+  }
+};
+})();
+</script>
+</body>
+</html>
