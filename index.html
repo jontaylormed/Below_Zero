@@ -986,7 +986,9 @@ function explain(sel, items) {
     b.addEventListener('click', () => speakText(words));
     d.appendChild(b);
     box.appendChild(d);
-    all.push(words);
+    /* A heading that was just said aloud (sayTitle: false) is skipped when the box reads itself; its
+       speaker button still reads the whole box. */
+    all.push(it.sayTitle === false ? it.text : words);
   });
   $('#live').textContent = all.join(' ');
   if (OPT.voice) speakText(all.join(' '));
@@ -1341,7 +1343,8 @@ async function intro(step) {
     const ok = await runCheck(x, 'Add back: ' + R(k).name + ' said ' + sgn(x));
     INTRO[k] = { x: x, ok: ok };
     renderRoll(step);
-    explain('#intro-explain', [{ who: k, cls: ok ? 'ok' : 'no', title: R(k).name + "'s rule: " + R(k).rule, text: thought(k, sh.a, sh.b) },
+    /* "Pip's rule: Count back by ones." was just read aloud before the act, so don't say it twice. */
+    explain('#intro-explain', [{ who: k, cls: ok ? 'ok' : 'no', title: R(k).name + "'s rule: " + R(k).rule, text: thought(k, sh.a, sh.b), sayTitle: false },
       { who: 'you', cls: ok ? 'ok' : 'no', title: 'Add back', text: checkWords(sh.a, sh.b, x) + (ok ? '' : ' ' + (R(k).broke || '')) }]);
     const next = order[step];
     ctl('#intro-ctl', [next ? button('Next: ' + R(next).name, 'go', () => intro(step + 1)) : button('See who checked', 'go', () => intro(step + 1)), button('Skip to the puzzles', '', goMenu)]);

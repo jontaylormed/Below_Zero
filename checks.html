@@ -204,9 +204,28 @@
     check('Make a mystery: refuses a shallow problem with the bigger number second', !!A.validateMystery('crab', [{ a: 27, b: 52 }, { a: 61, b: 19 }, { a: 95, b: 40 }], { a: 300, b: 7 }));
     check('Make a mystery: accepts 52 − 27, 403 − 158, 86 − 32 for Crab (shallow)', !A.validateMystery('crab', [{ a: 52, b: 27 }, { a: 403, b: 158 }, { a: 86, b: 32 }], { a: 61, b: 19 }), A.validateMystery('crab', [{ a: 52, b: 27 }, { a: 403, b: 158 }, { a: 86, b: 32 }], { a: 61, b: 19 }));
 
+    // ---- Opener read-aloud says each character's name and rule once, not again after the act ----
+    var twice = [];
+    for (var od = 0; od < A.DEPTHS.length; od++) {
+      U.setDepth(A.DEPTHS[od]);
+      await U.intro(1);
+      var first = A.D[A.DEPTHS[od]].cast[0], heard1 = win.document.querySelector('#live').textContent;
+      if (heard1.indexOf(A.D[A.DEPTHS[od]].rules[first].name + "'s rule") === 0) twice.push(A.DEPTHS[od] + ': ' + heard1.slice(0, 60));
+    }
+    U.setDepth('shallow');
+    check('Opener read-aloud: after a character acts out its rule, the result box goes straight to its thinking, without saying its name and rule a second time', !twice.length, twice.join(' | '));
+
     // ---- Recorded voice: every sentence the tool says splits into recorded pieces ----
     var said = {}, live = function () { return win.document.querySelector('#live').textContent; };
-    var grab = function () { var t = live(); if (t) said[t] = 1; };
+    /* What a box reads by itself, plus what each speaker button reads (the whole box, heading included). */
+    var grab = function () {
+      var t = live(); if (t) said[t] = 1;
+      Array.prototype.forEach.call(win.document.querySelectorAll('.say'), function (d) {
+        var b = d.querySelector('b'), s = d.querySelector('span');
+        var head = b ? b.textContent : '', body = s ? s.textContent : '';
+        said[(head ? head + (/[.?!:]$/.test(head) ? ' ' : '. ') : '') + body] = 1;
+      });
+    };
     var tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
     var clickIn = async function (sel, txt) { var b = Array.prototype.find.call(win.document.querySelectorAll(sel + ' button'), function (x) { return x.textContent.indexOf(txt) >= 0; }); if (b) { b.click(); await tick(); await tick(); } return !!b; };
     U.fast(true);
