@@ -651,7 +651,8 @@ function speechPieces(s) {
     if ((i === 0 || /[\s(]/.test(prev)) && (m = rest.match(/^([−+])?(\d+)(°)?(?![\d,]\d)/))) {
       flush();
       if (m[1] === '+') out.push({ k: 'o', id: 'plus' });
-      out.push({ k: 'n', ids: numberIds((m[1] === '−' ? -1 : 1) * parseInt(m[2], 10), !!m[3]) });
+      const nv = (m[1] === '−' ? -1 : 1) * parseInt(m[2], 10);
+      out.push({ k: 'n', v: nv, ids: numberIds(nv, !!m[3]) });
       i += m[0].length; continue;
     }
     const c = s[i];
@@ -938,6 +939,60 @@ let speakDone = Promise.resolve(), SPEAK_END = null;
 const endSpeech = () => { if (SPEAK_END) { const f = SPEAK_END; SPEAK_END = null; f(); } };
 /* Let the voice finish before the next step talks over it (a slow rule, a long thought); never wait forever. */
 function untilQuiet() { return OPT.voice && !OPT.fast ? Promise.race([speakDone, new Promise(r => setTimeout(r, 15000))]) : Promise.resolve(); }
+/* Where the voice is in the passage it is reading, so a move can land as its number is said. SYNC is on
+   only while the opener plays a move and its words together. */
+let SPEECH = null, SYNC = false;
+/* About how long until the voice starts saying the number v (looking ahead from where it is), or null. */
+function untilNumber(v, afterId) {
+  const S = SPEECH;
+  if (!SYNC || !S || S.my !== speakToken || S.device || !OPT.voice || OPT.fast) return null;
+  const from = Math.max(0, S.cur);
+  /* afterId: the number said after that clip ("You land on 5°", not "add back 5°"). */
+  let j0 = from;
+  if (afterId) { const a = S.items.findIndex((it, j) => j >= from && it.id === afterId); if (a >= 0) j0 = a; }
+  let k = -1;
+  for (let j = j0; j < S.items.length; j++) if (S.items[j].v === v) { k = j; break; }
+  return k < 0 ? null : untilItem(k);
+}
+/* About how long until the voice reaches item k of the passage. */
+function untilItem(k) {
+  const S = SPEECH, from = Math.max(0, S.cur);
+  let ms = 0;
+  for (let j = from; j < k; j++) { const it = S.items[j]; ms += it.id ? (CLIPLEN[it.id] != null ? CLIPLEN[it.id] : 500) + CLIPGAP : (it.pause || 0); }
+  if (S.cur >= 0) ms -= performance.now() - S.at;
+  return Math.max(0, ms);
+}
+/* A walk from `start` to `end` begins once the voice has said its start for the last time before the end
+   ("Go down 5 from 3°", "from 403"), so the hops fill just the words that describe them. */
+async function startFrom(start, end) {
+  for (let guard = 0; guard < 200; guard++) {
+    const S = SPEECH;
+    if (!SYNC || !S || S.my !== speakToken || S.device || !OPT.voice || OPT.fast) return;
+    const from = Math.max(0, S.cur);
+    let k = -1, j = -1;
+    for (let i = from; i < S.items.length; i++) if (S.items[i].v === end) { k = i; break; }
+    if (k < 0) return;
+    for (let i = k - 1; i >= 0; i--) if (S.items[i].v === start) { j = i; break; }
+    if (j < 0) return;
+    /* the number has several clips ("four hundred and three"): wait for the clip after it */
+    let after = j + 1;
+    while (after < k && S.items[after].id && S.items[after].v === undefined && /^(h\d|k\d|and|n\d+|deg1?|neg)$/.test(S.items[after].id)) after++;
+    const u = untilItem(after);
+    if (u <= 20) return;
+    await new Promise(r => setTimeout(r, Math.min(u, 250)));
+  }
+}
+/* How long a move should take so it lands just as the voice says v; its own time when not in step. */
+function syncMs(v, natural, afterId) { const u = untilNumber(v, afterId); return u == null ? natural : Math.max(Math.min(natural, 250), u + 200); }
+/* Wait so that a move of `ms` that starts now would land just as the voice says v (checked again as the
+   voice moves on, so small errors don't add up). */
+async function landAt(v, ms) {
+  for (let guard = 0; guard < 200; guard++) {
+    const u = untilNumber(v);
+    if (u == null || u + 200 - ms <= 20) return;
+    await new Promise(r => setTimeout(r, Math.min(u + 200 - ms, 250)));
+  }
+}
 (function () { try { const a = new Audio(); a.preload = 'metadata'; a.addEventListener('loadedmetadata', () => { HAS_REC = true; }, { once: true }); a.addEventListener('error', () => { if (a.error && a.error.code === 4) HAS_REC = false; }, { once: true }); a.src = 'audio/op-minus.mp3'; a.load(); } catch (e) { HAS_REC = false; } })();
 function stopSpeaking() {
   speakToken++;
@@ -963,7 +1018,7 @@ function speechChunks(text) {
       return;
     }
     open();
-    if (t.k === 'n') { t.ids.forEach(id => cur.plan.push({ id: id })); cur.words.push(t.ids.map(id => NUMSAY[id] || id).join(' ')); }
+    if (t.k === 'n') { t.ids.forEach((id, j) => cur.plan.push(j ? { id: id } : { id: id, v: t.v })); cur.words.push(t.ids.map(id => NUMSAY[id] || id).join(' ')); }
     else if (t.k === 'o') { cur.plan.push({ id: 'op-' + t.id }); cur.words.push(NUMSAY['op-' + t.id]); }
     else { const id = KEY2ID[t.key]; if (id) cur.plan.push({ id: id }); else cur.missing = true; cur.words.push(t.text); }
   });
@@ -980,6 +1035,10 @@ function speakText(text) {
   if (!chunks.length) return Promise.resolve();
   speakDone = new Promise(r => { SPEAK_END = r; });
   const finished = () => { if (my === speakToken) endSpeech(); };
+  /* Every clip and pause in order, so an animation can wait for the voice to reach a number (see syncMs). */
+  const items = [];
+  chunks.forEach((c, k) => { c.base = items.length; c.plan.forEach(p => items.push(p)); if (k < chunks.length - 1) items.push({ pause: c.after }); });
+  SPEECH = { my: my, items: items, cur: -1, at: performance.now(), device: false };
   let ci = 0;
   const device = (c, done) => {
     if (!('speechSynthesis' in window)) { done(); return; }
@@ -1010,13 +1069,20 @@ function speakText(text) {
       }
       if (i >= c.plan.length) { player.onended = null; player.onerror = null; done(); return; }
       const id = c.plan[i++].id;
+      if (SPEECH && SPEECH.my === my) { SPEECH.cur = c.base + i - 1; SPEECH.at = performance.now(); }
       let att = 0;
       const attempt = () => {
         const mine = ++att;
         /* A phone on a slow connection can miss a clip once or twice; try three times before the sentence
            goes to the device voice. */
         const retryOr = () => { if (my !== speakToken || mine !== att) return; if (att < 3) setTimeout(() => { if (my === speakToken && mine === att) attempt(); }, 300 * att); else fail(null); };
-        player.onended = next;
+        const began = performance.now();
+        player.onended = () => {
+          /* How much longer a clip takes than its length on this device (starting it), for speechMs. */
+          const d = player.duration;
+          if (isFinite(d) && d > 0) CLIPGAP = 0.8 * CLIPGAP + 0.2 * Math.max(0, Math.min(400, performance.now() - began - d * 1000));
+          next();
+        };
         player.onerror = () => { if (mine !== att) return; if (player.error && player.error.code === 4) fail(id); else retryOr(); };
         player.src = 'audio/' + id + '.mp3';
         const p = player.play();
@@ -1031,10 +1097,11 @@ function speakText(text) {
     const c = chunks[ci++];
     const go = () => { if (ci < chunks.length) setTimeout(nextChunk, c.after); else finished(); };
     const canPlay = HAS_REC !== false && !c.missing && c.plan.some(x => x.id) && c.plan.every(x => !x.id || REC[x.id] !== false);
-    if (!canPlay) { device(c, go); return; }
+    const dev = () => { if (SPEECH && SPEECH.my === my) SPEECH.device = true; device(c, go); };
+    if (!canPlay) { dev(); return; }
     /* The tap that asked for this is what lets a phone play sound, so the player is made here. */
-    if (!player) { try { player = new Audio(); } catch (e) { device(c, go); return; } }
-    recorded(c, go, () => device(c, go));
+    if (!player) { try { player = new Audio(); } catch (e) { dev(); return; } }
+    recorded(c, go, dev);
   };
   nextChunk();
   return speakDone;
@@ -1057,7 +1124,8 @@ function explain(sel, items) {
     box.appendChild(d);
     /* A heading that was just said aloud (sayTitle: false) is skipped when the box reads itself; its
        speaker button still reads the whole box. */
-    all.push(it.sayTitle === false ? it.text : words);
+    /* A box that was already read aloud (quiet: true) stays on screen without being read again. */
+    if (!it.quiet) all.push(it.sayTitle === false ? it.text : words);
   });
   $('#live').textContent = all.join(' ');
   if (OPT.voice) speakText(all.join(' '));
@@ -1209,6 +1277,44 @@ function tween(ms, fn) {
     requestAnimationFrame(st);
   });
 }
+/* How long a clip plays, from its file (remembered once known), plus CLIPGAP: the time a device takes to
+   start each clip (about 0.1 s on a computer; measured as clips play). */
+const CLIPLEN = {};
+let CLIPGAP = 100;
+function clipLen(id) {
+  if (CLIPLEN[id] != null) return Promise.resolve(CLIPLEN[id]);
+  return new Promise(r => {
+    let over = false;
+    const fin = (v, keep) => { if (over) return; over = true; if (keep) CLIPLEN[id] = v; r(v); };
+    try {
+      const a = new Audio(); a.preload = 'metadata';
+      a.addEventListener('loadedmetadata', () => fin(isFinite(a.duration) ? a.duration * 1000 : 600, isFinite(a.duration)), { once: true });
+      a.addEventListener('error', () => fin(600, false), { once: true });
+      a.src = 'audio/' + id + '.mp3'; a.load();
+    } catch (e) { fin(600, false); }
+    setTimeout(() => fin(600, false), 2500);
+  });
+}
+/* About how long the voice takes to read a passage: recorded clips by their length, the device voice by
+   the number of letters. 0 when nothing is read aloud. */
+async function speechMs(text) {
+  if (!OPT.voice || OPT.fast) return 0;
+  const chunks = speechChunks(text);
+  let ms = 0;
+  for (const c of chunks) {
+    const canPlay = HAS_REC !== false && !c.missing && c.plan.some(x => x.id) && c.plan.every(x => !x.id || REC[x.id] !== false);
+    if (canPlay) ms += (await Promise.all(c.plan.map(x => x.id ? clipLen(x.id).then(v => v + CLIPGAP) : Promise.resolve(x.pause)))).reduce((s, v) => s + v, 0);
+    else ms += 600 + c.text.length * 65;
+    ms += c.after;
+  }
+  return chunks.length ? ms - chunks[chunks.length - 1].after : 0;
+}
+/* Read a passage aloud and play its moves with it (each lands as its number is said). */
+async function inStep(text, play) {
+  await speechMs(text);   /* learns the clip lengths before the first move is timed */
+  SYNC = true;
+  try { return await play(); } finally { SYNC = false; }
+}
 function token(who, pos) {
   let tok = SC.tokens.find(t => t.who === who);
   if (!tok) { tok = { who: who, pos: pos, lift: 0 }; SC.tokens.push(tok); }
@@ -1222,18 +1328,21 @@ async function walk(who, start, steps) {
   const tok = token(who, start);
   render();
   await wait(250);
+  await startFrom(start, start + steps);
+  if (SC !== sc) return;
   const d = Math.sign(steps), n = Math.abs(steps);
   if (n > 30) {
-    await tween(2200, (e) => { if (SC !== sc) return; const k = Math.round(n * e); tok.pos = start + d * n * e; tok.lift = 8 * Math.abs(Math.sin(e * n * Math.PI / 4)); sc.note = 'hop ' + k + '…'; render(); });
+    await tween(syncMs(start + steps, 2200), (e) => { if (SC !== sc) return; const k = Math.round(n * e); tok.pos = start + d * n * e; tok.lift = 8 * Math.abs(Math.sin(e * n * Math.PI / 4)); sc.note = 'hop ' + k + '…'; render(); });
     if (SC !== sc) return;
     tok.pos = start + steps; tok.lift = 0; sc.note = '';
     sc.act.push({ from: start, to: start + steps, many: n });
     render();
     return;
   }
+  const hop = syncMs(start + steps, n * (n > 10 ? 150 : 230)) / Math.max(1, n);
   for (let k = 1; k <= n; k++) {
     const from = start + (k - 1) * d, to = from + d;
-    await tween(n > 10 ? 150 : 230, (e) => { if (SC !== sc) return; tok.pos = from + d * e; tok.lift = 4 * 18 * e * (1 - e); render(); });
+    await tween(hop, (e) => { if (SC !== sc) return; tok.pos = from + d * e; tok.lift = 4 * 18 * e * (1 - e); render(); });
     if (SC !== sc) return;
     tok.pos = to; tok.lift = 0;
     sc.act.push({ from: from, to: to, n: k });
@@ -1248,6 +1357,8 @@ async function jumps(who, list) {
   render();
   await wait(250);
   for (const [from, to] of list) {
+    await landAt(to, 500);
+    if (SC !== sc) return;
     await tween(500, (e) => { if (SC !== sc) return; tok.pos = from + (to - from) * e; tok.lift = 4 * 30 * e * (1 - e); render(); });
     if (SC !== sc) return;
     tok.pos = to; tok.lift = 0;
@@ -1258,6 +1369,8 @@ async function jumps(who, list) {
 }
 async function jumpTo(who, x) {
   const sc = SC;
+  await landAt(x, 300);
+  if (SC !== sc) return;
   sc.tokens.push({ who: who, pos: x, lift: 0 });
   await tween(300, (e) => { if (SC !== sc) return; sc.tokens[sc.tokens.length - 1].lift = 30 * (1 - e); render(); });
 }
@@ -1270,8 +1383,9 @@ async function actOut(who, a, b) {
       /* Owl slides both numbers up by the same amount; the gap between them stays the same. */
       const k = owlShift(b);
       if (!k) return jumpTo('owl', a - b);
-      await jumps('owl', [[b, b + k]]);
+      /* First number, then second: the order Owl says them in ("407 − 160"). */
       await jumps('owl', [[a, a + k]]);
+      await jumps('owl', [[b, b + k]]);
       return;
     }
     return jumpTo(who, R(who).f(a, b));
@@ -1288,24 +1402,35 @@ async function actOut(who, a, b) {
   return jumpTo(who, R(who).f(a, b));
 }
 /* Adding back: start at the answer, add the second number. */
-async function runCheck(x, label) {
+async function runCheck(x, label, withWords) {
   const sc = SC;
-  /* The rule is still being read (Bunny, Owl and Crab read slowly): let it finish before adding back. */
-  await untilQuiet();
+  /* The rule is still being read (Bunny, Owl and Crab read slowly): let it finish before adding back.
+     (withWords: the add-back is being read aloud as it plays, so start now.) */
+  if (!withWords) await untilQuiet();
   if (SC !== sc) return false;
   const c = { label: label, x: x, b: sc.b, arcs: [], done: false, ok: false };
+  /* Read aloud in step: the add-back appears on "Start at 247" and lands on "You land on 403". */
+  await landAt(x, 0);
+  if (SC !== sc) return false;
   sc.checks.push(c);
   render();
   await wait(250);
+  const L = x + sc.b;
   if (sc.scaled) {
-    c.arcs.push({ from: x, to: x + sc.b, label: '+' + sc.b });
+    /* One arc on the open number line, drawn from the answer forward so the eye can follow it. */
+    const arc = { from: x, to: x, label: '+' + sc.b };
+    c.arcs.push(arc);
+    await tween(syncMs(L, 700, 'you-land-on'), (e) => { if (SC !== sc) return; arc.to = x + sc.b * e; render(); });
+    if (SC !== sc) return false;
+    arc.to = L;
   } else {
-    const d = Math.sign(sc.b);
-    for (let k = 1; k <= Math.abs(sc.b); k++) {
+    const d = Math.sign(sc.b), n = Math.abs(sc.b);
+    const hop = syncMs(L, n * (n > 8 ? 90 : 150), 'you-land-on') / Math.max(1, n);
+    for (let k = 1; k <= n; k++) {
       if (SC !== sc) return false;
       c.arcs.push({ from: x + (k - 1) * d, to: x + k * d });
       render();
-      await wait(Math.abs(sc.b) > 8 ? 90 : 150);
+      await wait(hop);
     }
   }
   c.done = true; c.ok = checks(sc.a, sc.b, x);
@@ -1394,7 +1519,11 @@ function renderRoll(step) {
     return '<div class="card roll' + (step === i + 1 ? ' now' : '') + '">' + headSvg(k) + '<div class="nm">' + R(k).name + '</div><div>' + state + '</div></div>';
   }).join('');
 }
-async function intro(step) {
+/* Each character takes three taps, so the words and the number line always match:
+   0 the rule is read; 1 the character acts it out while saying each move; 2 the add-back plays while it is
+   read. The buttons come back when the voice is done. */
+async function intro(step, stage) {
+  stage = stage || 0;
   show('intro');
   DONE[DEPTH + 'intro'] = true;
   const dp = Dp(), sh = dp.show, order = dp.cast;
@@ -1410,18 +1539,33 @@ async function intro(step) {
     explain('#intro-explain', [{ who: 'mystery', title: 'Meet the rules.', text: withSetup(sh.hello) }]);
     ctl('#intro-ctl', [button('Start with ' + R(order[0]).name, 'go', () => intro(1)), button('Skip to the puzzles', '', goMenu)]);
   } else if (step <= order.length) {
-    const k = order[step - 1], x = R(k).f(sh.a, sh.b);
-    newScene('#intro-svg', sh.a, sh.b, [x, x + sh.b, sh.a - sh.b]);
-    explain('#intro-explain', [{ who: k, title: R(k).name + "'s rule", text: R(k).rule }]);
-    await actOut(k, sh.a, sh.b);
-    const ok = await runCheck(x, 'Add back: ' + R(k).name + ' said ' + sgn(x));
-    INTRO[k] = { x: x, ok: ok };
-    renderRoll(step);
-    /* "Pip's rule: Count back by ones." was just read aloud before the act, so don't say it twice. */
-    explain('#intro-explain', [{ who: k, cls: ok ? 'ok' : 'no', title: R(k).name + "'s rule: " + R(k).rule, text: thought(k, sh.a, sh.b), sayTitle: false },
-      { who: 'you', cls: ok ? 'ok' : 'no', title: 'Add back', text: checkWords(sh.a, sh.b, x) + (ok ? '' : ' ' + (R(k).broke || '')) }]);
-    const next = order[step];
-    ctl('#intro-ctl', [next ? button('Next: ' + R(next).name, 'go', () => intro(step + 1)) : button('See who checked', 'go', () => intro(step + 1)), button('Skip to the puzzles', '', goMenu)]);
+    const k = order[step - 1], x = R(k).f(sh.a, sh.b), nm = R(k).name;
+    const skip = button('Skip to the puzzles', '', goMenu);
+    /* "Pip's rule: Count back by ones." was read aloud in part 0, so the act reads only the thinking. */
+    const thinkBox = { who: k, title: nm + "'s rule: " + R(k).rule, text: thought(k, sh.a, sh.b), sayTitle: false };
+    if (stage === 0) {
+      newScene('#intro-svg', sh.a, sh.b, [x, x + sh.b, sh.a - sh.b]);
+      explain('#intro-explain', [{ who: k, title: nm + "'s rule", text: R(k).rule }]);
+      await untilQuiet();
+      ctl('#intro-ctl', [button('Watch ' + nm + ' try it', 'go', () => intro(step, 1)), skip]);
+    } else if (stage === 1) {
+      newScene('#intro-svg', sh.a, sh.b, [x, x + sh.b, sh.a - sh.b]);
+      explain('#intro-explain', [thinkBox]);
+      await inStep(thinkBox.text, () => actOut(k, sh.a, sh.b));
+      await untilQuiet();
+      ctl('#intro-ctl', [button('Add back', 'go', () => intro(step, 2)), skip]);
+    } else {
+      const ok = checks(sh.a, sh.b, x), said = checkWords(sh.a, sh.b, x);
+      explain('#intro-explain', [Object.assign({ quiet: true }, thinkBox),
+        { who: 'you', title: 'Add back', text: said + (ok ? '' : ' ' + (R(k).broke || '')) }]);
+      await inStep('Add back. ' + said, () => runCheck(x, 'Add back: ' + nm + ' said ' + sgn(x), true));
+      $('#intro-explain').querySelectorAll('.say').forEach(d => d.classList.add(ok ? 'ok' : 'no'));
+      INTRO[k] = { x: x, ok: ok };
+      renderRoll(step);
+      await untilQuiet();
+      const next = order[step];
+      ctl('#intro-ctl', [next ? button('Next: ' + R(next).name, 'go', () => intro(step + 1)) : button('See who checked', 'go', () => intro(step + 1)), skip]);
+    }
   } else {
     renderRoll(-1);
     explain('#intro-explain', order.map(k => ({ who: k, cls: INTRO[k] && INTRO[k].ok ? 'ok' : 'no', title: R(k).name + ' says ' + (INTRO[k] ? F(INTRO[k].x) : '?') + (INTRO[k] && INTRO[k].ok ? '. It checks.' : '. It does not check.'), text: R(k).rule })).concat([{ who: 'mystery', title: 'Your job', text: sh.job }]));
@@ -1871,10 +2015,13 @@ window.BZ = {
   api: { D: D, DEPTHS: DEPTHS, depth: () => DEPTH, setDepth: (d) => { DEPTH = d; renderCast(); }, R: R, groupAnswer: groupAnswer, checks: checks, breaks: breaks, thought: thought,
          patternCounterexample: patternCounterexample, turnSet: turnSet, makeMystery: makeMystery, mysterySet: mysterySet, mysteryUnique: mysteryUnique,
          validateMystery: validateMystery, columns: columns, friendlyJumps: friendlyJumps, needsRegroup: needsRegroup, zeroOnTop: zeroOnTop, fmt: F, prob: probText, ctx: ctxText,
-         speechTokens: speechTokens, speechPlan: speechPlan, wholeLines: wholeLines, SAY: SAY, NUMSAY: NUMSAY, WHY: WHY, rec: (id) => REC[id], hasRec: () => HAS_REC, playerSrc: () => (player && player.src) || '' },
+         speechTokens: speechTokens, speechPlan: speechPlan, wholeLines: wholeLines, SAY: SAY, NUMSAY: NUMSAY, WHY: WHY, rec: (id) => REC[id], hasRec: () => HAS_REC, playerSrc: () => (player && player.src) || '',
+         speech: () => ({ cur: SPEECH && SPEECH.cur, items: SPEECH && SPEECH.items.length, gap: CLIPGAP, lens: Object.assign({}, CLIPLEN) }) },
   ui: {
     fast: (on) => { OPT.fast = !!on; },
-    intro: intro, goMenu: goMenu, setDepth: setDepth,
+    /* One call runs a whole character in the opener: the rule, the act and the add-back (stage picks one). */
+    intro: async (s, stage) => { if (stage != null || s < 1 || s > Dp().cast.length) return intro(s, stage); await intro(s, 0); await intro(s, 1); await intro(s, 2); },
+    goMenu: goMenu, setDepth: setDepth,
     turn: (set) => startTurn(set), answer: (x) => turnAnswer(x), retry: turnRetry, bunny: turnBunny, next: turnNext,
     mystery: (list) => startMystery(list), predict: (x) => mysteryPredict(x), pick: (g) => mysteryPick(g), mysNext: mysteryNext,
     breakStart: startBreak, breakPick: breakPick, test: (a, b) => breakTest(a, b), pattern: breakPattern,
