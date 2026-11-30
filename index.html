@@ -596,11 +596,379 @@ function castCard(k) {
 }
 function renderCast() { const html = Dp().cast.map(castCard).join(''); $('#cast').innerHTML = html; $('#menu-cast').innerHTML = html; }
 
-/* ================= Speaking (off by default; speaker buttons always work) ================= */
+/* ================= Speaking (off by default; speaker buttons always work) =================
+   Recorded voice first: each sentence is split into recorded pieces (whole fixed lines, phrases, numbers,
+   "minus", "plus", "equals") and played in a row, with pauses at punctuation. A sentence with any piece
+   that has no recording is read by the device voice instead, so two voices never mix in one sentence. */
+const cleanLine = (s) => String(s).replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim();
+const speechKey = (raw) => raw.toLowerCase().replace(/[^a-z0-9' -]/g, ' ').replace(/'(?![a-z])/g, ' ').replace(/\s+/g, ' ').trim();
+/* Fixed lines are recorded whole: rules, catchphrases, "broke" lines, openers, the why lines, patterns.
+   Built on first use, because WHY is defined further down. */
+let WHOLE_CACHE = null;
+function wholeLines() {
+  if (WHOLE_CACHE) return WHOLE_CACHE;
+  const out = [];
+  DEPTHS.forEach(d => {
+    const dp = D[d], add = (s) => { if (typeof s === 'string') { const t = cleanLine(s); if (t && out.indexOf(t) < 0) out.push(t); } };
+    add(dp.show.hello); add(dp.show.job); add(dp.allText); add(dp.fix.ask); add(dp.fix.win);
+    dp.cast.forEach(k => { add(dp.rules[k].rule); add(dp.rules[k].quip); add(dp.rules[k].broke); });
+    dp.patterns.forEach(p => add(p.text));
+    Object.keys(WHY[d]).forEach(k => add(WHY[d][k]));
+  });
+  WHOLE_CACHE = out;
+  return out;
+}
+function numberIds(v, deg) {
+  const ids = [];
+  let n = v;
+  if (n < 0) { ids.push('neg'); n = -n; }
+  if (n >= 1000) { ids.push('k' + Math.floor(n / 1000)); n %= 1000; if (!n) { if (deg) ids.push('deg'); return ids; } }
+  if (n >= 100) { ids.push('h' + Math.floor(n / 100)); n %= 100; if (!n) { if (deg) ids.push('deg'); return ids; } }
+  ids.push('n' + n);
+  if (deg) ids.push(Math.abs(v) === 1 ? 'deg1' : 'deg');
+  return ids;
+}
+/* Pieces of a stretch of text with no whole line in it. */
+function speechPieces(s) {
+  const out = [];
+  let words = '';
+  const flush = () => { const raw = words.trim(); words = ''; if (!raw) return; const key = speechKey(raw); if (key) out.push({ k: 'w', key: key, text: raw.replace(/^[,\s]+|[,\s]+$/g, '') }); };
+  const pause = (ms) => { flush(); const last = out[out.length - 1]; if (last && last.k === 'p') last.ms = Math.max(last.ms, ms); else if (out.length) out.push({ k: 'p', ms: ms }); };
+  let i = 0, m;
+  while (i < s.length) {
+    const rest = s.slice(i), prev = i ? s[i - 1] : ' ';
+    if ((m = rest.match(/^ (−|-|\+|=) (?=[\d−(])/))) { flush(); out.push({ k: 'o', id: m[1] === '+' ? 'plus' : m[1] === '=' ? 'equals' : 'minus' }); i += m[0].length; continue; }
+    if ((i === 0 || /[\s(]/.test(prev)) && (m = rest.match(/^([−+])?(\d+)(°)?(?![\d,]\d)/))) {
+      flush();
+      if (m[1] === '+') out.push({ k: 'o', id: 'plus' });
+      out.push({ k: 'n', ids: numberIds((m[1] === '−' ? -1 : 1) * parseInt(m[2], 10), !!m[3]) });
+      i += m[0].length; continue;
+    }
+    const c = s[i];
+    if (c === '(') { if (!/^\(\s*[−\d]/.test(rest)) pause(180); i++; continue; }
+    if (c === ')') { if (!/[\d°]/.test(prev)) pause(180); i++; continue; }
+    if (/[.?!;]/.test(c) && (i + 1 >= s.length || s[i + 1] === ' ')) { pause(380); i++; continue; }
+    if (c === ':') { pause(260); i++; continue; }
+    if (c === ',' && ((out.length && !words.trim()) || /^, ?[−+]?\d/.test(rest))) { pause(160); i++; continue; }
+    words += c; i++;
+  }
+  flush();
+  return out;
+}
+/* A whole spoken passage as pieces: whole lines first, the rest split up. */
+function speechTokens(text) {
+  const s = cleanLine(text).replace(/±/g, 'plus-minus');
+  const out = [];
+  let i0 = 0;
+  while (i0 < s.length) {
+    let best = null;
+    wholeLines().forEach(w => { const j = s.indexOf(w, i0); if (j >= 0 && (!best || j < best.j || (j === best.j && w.length > best.w.length))) best = { j: j, w: w }; });
+    const end = best ? best.j : s.length;
+    if (end > i0) speechPieces(s.slice(i0, end)).forEach(t => out.push(t));
+    if (!best) break;
+    /* No pause before a whole line: some finish a sentence ("The tool also checked" + "every problem from…"). */
+    out.push({ k: 'w', key: 'L:' + speechKey(best.w), text: best.w, whole: true });
+    out.push({ k: 'p', ms: 380 });
+    i0 = best.j + best.w.length;
+  }
+  while (out.length && out[out.length - 1].k === 'p') out.pop();
+  return out;
+}
+/* Recorded clips: audio/<id>.mp3. SAY lists the word pieces; numbers and math words are built here. */
+const SAY = {
+  "hello-shallow": "Five characters, five rules. Each one tries 403 − 156. Adding back decides who is right.",
+  "job-shallow": "Pip, Bunny and Owl are right every time, in different ways. Crab and Magpie only look right. Find out when their rules break, and fix them.",
+  "why-shallow-crab": "Smaller from bigger throws away the regrouping. When the top digit is too small, you have to trade from the next column.",
+  "why-shallow-magpie": "Zero on top does not mean copy the bottom. It means trade from the next column, just like any small top digit.",
+  "fix-win-shallow": "Card B passes all 8. That is regrouping: when a top digit is too small, trade from the next column.",
+  "all-shallow": "every problem from 1 − 0 to 999 − 998",
+  "pattern-shallow-regroup": "a column needs regrouping (the top digit is smaller)",
+  "pattern-shallow-zero-top": "a column has 0 on top and a bigger digit under it",
+  "hello-middle": "Four characters, four rules. It was 3°, and it dropped 5°. Each one says what the temperature is now. Adding back decides.",
+  "job-middle": "Bunny and Owl are right every time. Find out when Pip's rule and Crab's rule break, and fix them.",
+  "why-middle-pip": "A temperature can keep dropping below zero. Zero is not the bottom of a thermometer.",
+  "why-middle-crab": "Sizes alone throw away which side of zero you are on.",
+  "fix-win-middle": "Card C passes all 8. That is Bunny's rule. Below zero is real, and direction matters.",
+  "all-middle": "every pair of different temperatures from −10° to 10°",
+  "pattern-middle-below-or-second": "the answer is below zero, or the second temperature is below zero",
+  "pattern-middle-neg-or-opp": "the answer is below zero, or the two temperatures are on opposite sides of zero",
+  "hello-deep": "Five characters, five rules. Each one tries −6 − (−2). Adding back decides who is right.",
+  "job-deep": "Bunny and Owl are right every time. Pip, Crab and Magpie each work sometimes. Find out when their rules break, and fix them.",
+  "why-deep-pip": "Pip treats −4 like 4. Subtracting −4 means hopping the other way. That is Owl's rule: turn the second number around.",
+  "why-deep-magpie": "Two minus signs make a plus is only true when the minus signs are next to each other: a − (−b). Not when the first number is negative.",
+  "why-deep-crab": "Sizes alone throw away the direction. Direction is the whole point below zero.",
+  "fix-win-deep": "Card B passes all 8. Hop back for a positive, hop forward for a negative. That is Owl's rule: add the opposite.",
+  "all-deep": "all 441 problems from −10 − (−10) to 10 − 10",
+  "pattern-deep-second-neg": "the second number is negative",
+  "pattern-deep-first-neg": "the first number is negative",
+  "pattern-deep-neg-or-opp": "the right answer is negative, or the two numbers have opposite signs",
+  "i-count-back-by-ones-from": "I count back by ones from",
+  "hops-later-i-land-on": "hops later, I land on",
+  "start-at": "Start at",
+  "and-add-back": "and add back",
+  "you-land-on": "You land on",
+  "from": "From",
+  "i-jump": "I jump",
+  "to": "to",
+  "that-is": "That is",
+  "add": "Add",
+  "and": "and",
+  "so": "So",
+  "not": "not",
+  "is-on-top-so-i-write-the": "is on top, so I write the",
+  "pip-says": "Pip says",
+  "bunny-says": "Bunny says",
+  "owl-says": "Owl says",
+  "crab-says": "Crab says",
+  "magpie-says": "Magpie says",
+  "none-of-the-rules-here-gives": "None of the rules here gives",
+  "crabs-rule-and-magpies-rule-both-say": "Crab's rule and Magpie's rule both say",
+  "the-mystery-would-not-say": "The mystery would not say",
+  "the-mystery-says": "The mystery says",
+  "magpies-rule-says": "Magpie's rule says",
+  "for": "for",
+  "the-mystery-said": "The mystery said",
+  "says": "says",
+  "crabs-rule-says": "Crab's rule says",
+  "card-a-breaks-on": "Card A breaks on",
+  "of": "of",
+  "card-b-passes-all": "Card B passes all",
+  "card-c-breaks-on": "Card C breaks on",
+  "card-d-breaks-on": "Card D breaks on",
+  "i-count-down": "I count down",
+  "go-to": "Go to",
+  "degrees-down-so": "degrees down, so",
+  "is": "is",
+  "go-down": "Go down",
+  "degrees-up-so": "degrees up, so",
+  "pips-rule-and-crabs-rule-both-say": "Pip's rule and Crab's rule both say",
+  "degree-down-so": "degree down, so",
+  "degree-up-so": "degree up, so",
+  "pips-rule-says": "Pip's rule says",
+  "card-b-breaks-on": "Card B breaks on",
+  "card-c-passes-all": "Card C passes all",
+  "and-they-agree-on": "and they agree on",
+  "hop-back": "hop back",
+  "i-land-on": "I land on",
+  "hop-to": "Hop to",
+  "hops-back-so": "hops back, so",
+  "turn": "Turn",
+  "around-to": "around to",
+  "hops-forward-so": "hops forward, so",
+  "hop-forward-so": "hop forward, so",
+  "hop-back-so": "hop back, so",
+  "hop-later-i-land-on": "hop later, I land on",
+  "go-up": "Go up",
+  "i-am-already-on": "I am already on",
+  "zero-hops-so": "Zero hops, so",
+  "meet-the-rules": "Meet the rules",
+  "pips-rule": "Pip's rule",
+  "add-back": "Add back",
+  "the-first-number": "the first number",
+  "it-checks": "It checks",
+  "bunnys-rule": "Bunny's rule",
+  "owls-rule": "Owl's rule",
+  "to-both": "to both",
+  "same-gap-friendlier-numbers": "Same gap, friendlier numbers",
+  "crabs-rule": "Crab's rule",
+  "ones": "Ones",
+  "smaller-from-bigger": "smaller from bigger",
+  "tens": "Tens",
+  "hundreds": "Hundreds",
+  "it-does-not-check": "It does not check",
+  "magpies-rule": "Magpie's rule",
+  "in-the-tens": "In the tens",
+  "the-rest-is-normal": "The rest is normal",
+  "your-job": "Your job",
+  "type-your-answer-and-tap-check-it": "Type your answer and tap Check it",
+  "that-is-pips-rule-bunnys-rule-and": "That is Pip's rule, Bunny's rule and Owl's rule",
+  "crab-and-magpie-get-this-one-right": "Crab and Magpie get this one right too",
+  "their-rules-just-happen-to-work-here": "Their rules just happen to work here",
+  "thats-crabs-rule": "That's Crab's rule",
+  "bunnys-way": "Bunny's way",
+  "in-the-ones": "In the ones",
+  "thats-magpies-rule": "That's Magpie's rule",
+  "problems-checked": "problems checked",
+  "every-answer-got-added-back-right-or": "Every answer got added back, right or wrong",
+  "that-is-the-habit": "That is the habit",
+  "magpie-gets-this-one-right-too": "Magpie gets this one right too",
+  "that-rule-just-happens-to-work-here": "That rule just happens to work here",
+  "look-at-what-the-mystery-does-in": "Look at what the mystery does in each column",
+  "then-predict": "Then predict",
+  "look-at-its-three-answers-again": "Look at its three answers again",
+  "is-the-right-answer-but-the-mystery": "is the right answer, but the mystery does not follow a right rule here",
+  "predict-what-it-would-say": "Predict what it would say",
+  "now-whose-rule-gives-that": "Now, whose rule gives that",
+  "try-another-rule": "Try another rule",
+  "a-right-rule": "A right rule",
+  "pip-bunny-or-owl": "Pip, Bunny or Owl",
+  "it-was-crab": "It was Crab",
+  "yes": "Yes",
+  "you-have-its-rule-in-your-head": "You have its rule in your head",
+  "now-name-it": "Now name it",
+  "it-was-magpie": "It was Magpie",
+  "all-mysteries-solved": "All mysteries solved",
+  "you-predicted-a-rule-from-the-outside": "You predicted a rule from the outside",
+  "that-is-how-you-spot-it-in": "That is how you spot it in your own work, too",
+  "you-broke-crabs-rule": "You broke Crab's rule",
+  "find-two-more-breaks-then-look-for": "Find two more breaks, then look for what they share",
+  "that-pattern-fits-every-test-on-your": "That pattern fits every test on your board",
+  "the-tool-also-checked": "The tool also checked",
+  "crabs-rule-breaks-exactly-when": "Crab's rule breaks exactly when",
+  "some-of-your-tests-do-not-fit": "Some of your tests do not fit that pattern",
+  "look-at-the-highlighted-ones": "Look at the highlighted ones",
+  "the-pattern-would-put-them-in-the": "The pattern would put them in the other column",
+  "no-zeros-on-top-so-i-subtract": "No zeros on top, so I subtract as usual",
+  "you-broke-magpies-rule": "You broke Magpie's rule",
+  "magpies-rule-breaks-exactly-when": "Magpie's rule breaks exactly when",
+  "pick-a-card-and-test-it": "Pick a card and test it",
+  "pick-a-card-first-then-tap-a": "Pick a card first, then tap a problem to see it on the line",
+  "tap-a-problem-marked-breaks-to-see": "Tap a problem marked breaks to see it on the line",
+  "card-a": "Card A",
+  "card-b": "Card B",
+  "card-c": "Card C",
+  "card-d": "Card D",
+  "pip": "Pip",
+  "hops": "hops",
+  "bunny": "Bunny",
+  "jumps": "jumps",
+  "owl": "Owl",
+  "one-slide": "one slide",
+  "three-right-rules": "Three right rules",
+  "some-are-much-faster-here": "Some are much faster here",
+  "when-the-two-numbers-are-close-counting": "When the two numbers are close, counting up or sliding both numbers beats counting back by ones",
+  "but-a-drop-stops-at-zero": "but a drop stops at zero",
+  "sizes-only": "Sizes only",
+  "use-plus-minus-for-a-number-below-zero": "Use plus-minus for a number below zero",
+  "that-is-bunnys-rule-and-owls-rule": "That is Bunny's rule and Owl's rule",
+  "pip-and-crab-get-this-one-right": "Pip and Crab get this one right too",
+  "thats-pips-rule": "That's Pip's rule",
+  "crab-gets-this-one-right-too": "Crab gets this one right too",
+  "look-for-what-the-mystery-does-with": "Look for what the mystery does with zero, the signs and the sizes",
+  "bunny-or-owl": "Bunny or Owl",
+  "it-was-pip": "It was Pip",
+  "you-broke-pips-rule": "You broke Pip's rule",
+  "pips-rule-breaks-exactly-when": "Pip's rule breaks exactly when",
+  "two-ways-same-answer": "Two ways, same answer",
+  "bunny-measures-the-gap": "Bunny measures the gap",
+  "owl-adds-the-opposite": "Owl adds the opposite",
+  "the-tool-tried": "The tool tried",
+  "minus-means-hop-back": "Minus means hop back",
+  "minus-signs": "minus signs",
+  "that-makes-a-plus": "That makes a plus",
+  "pip-crab-and-magpie-get-this-one": "Pip, Crab and Magpie get this one right too",
+  "pip-gets-this-one-right-too": "Pip gets this one right too",
+  "pip-and-magpie-get-this-one-right": "Pip and Magpie get this one right too",
+  "only-one-minus-sign-so-i-subtract": "Only one minus sign, so I subtract as usual",
+  "is-already-friendly": "is already friendly",
+  "pip-shallow-rule": "Count back by ones.",
+  "pip-middle-rule": "Count down, but a drop stops at zero.",
+  "pip-middle-quip": "Zero is the bottom. Everyone knows that.",
+  "pip-middle-broke": "Huh. It can get colder than zero.",
+  "fix-ask-middle": "I would like a rule that works below zero.",
+  "pip-deep-rule": "Minus means hop back the number.",
+  "pip-deep-quip": "Minus means back. It has worked every day of my life.",
+  "pip-deep-broke": "Huh. The pond never used to go this low.",
+  "crab-shallow-rule": "In each column, take the smaller digit from the bigger digit.",
+  "crab-shallow-quip": "Top or bottom, smaller from bigger. Simple.",
+  "crab-shallow-broke": "Fine. Sometimes you have to regroup.",
+  "fix-ask-shallow": "I would like a rule that works when a column needs regrouping.",
+  "crab-middle-rule": "Sizes only. Take the smaller from the bigger.",
+  "crab-middle-quip": "Above zero, below zero. Sizes are sizes.",
+  "crab-middle-broke": "Fine. Which side of zero matters.",
+  "crab-deep-rule": "Take the smaller size from the bigger size. Ignore the signs.",
+  "crab-deep-quip": "Signs are drama. I just do sizes.",
+  "crab-deep-broke": "Fine. Signs matter. Sometimes.",
+  "magpie-shallow-rule": "Zero on top? Just write the bottom digit. Otherwise subtract as usual.",
+  "magpie-shallow-quip": "Zero minus anything is that thing. Obviously.",
+  "magpie-shallow-broke": "Zero is not nothing. Noted.",
+  "magpie-deep-rule": "Two minus signs make a plus. If you see two or more, add the sizes. Otherwise subtract as usual.",
+  "magpie-deep-quip": "Two minus signs? Plus. Everyone knows that.",
+  "magpie-deep-broke": "Two minus signs. And yet.",
+  "bunny-shallow-rule": "Count up from the second number to the first, in friendly jumps.",
+  "bunny-middle-rule": "How far, and which way, from the second temperature to the first?",
+  "bunny-deep-rule": "How far, and which way, from the second number to the first?",
+  "owl-shallow-rule": "Add the same amount to both numbers to make the second one friendly. The gap stays the same.",
+  "owl-middle-rule": "Minus means add the opposite. A drop of 5° is adding −5°.",
+  "owl-deep-rule": "Minus means add the opposite. Turn the second number around, then hop."
+};
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const NUMSAY = { neg: 'negative', deg: 'degrees', deg1: 'degree', k1: 'one thousand', 'op-minus': 'minus', 'op-plus': 'plus', 'op-equals': 'equals' };
+for (let i = 0; i < 100; i++) NUMSAY['n' + i] = i < 20 ? ONES[i] : TENS[Math.floor(i / 10)] + (i % 10 ? '-' + ONES[i % 10] : '');
+for (let i = 1; i <= 9; i++) NUMSAY['h' + i] = ONES[i] + ' hundred';
+let KEY2ID = null;
+function keyToId() {
+  if (KEY2ID) return KEY2ID;
+  KEY2ID = {};
+  const whole = wholeLines();
+  Object.keys(SAY).forEach(id => { const t = cleanLine(SAY[id]); KEY2ID[(whole.indexOf(t) >= 0 ? 'L:' : '') + speechKey(t)] = id; });
+  return KEY2ID;
+}
+/* The clips a passage needs, with pauses, or the pieces that have no recording yet. */
+function speechPlan(text) {
+  const plan = [], missing = [], KEY2ID = keyToId();
+  speechTokens(text).forEach(t => {
+    if (t.k === 'p') plan.push({ pause: t.ms });
+    else if (t.k === 'n') t.ids.forEach(id => plan.push({ id: id }));
+    else if (t.k === 'o') plan.push({ id: 'op-' + t.id });
+    else if (KEY2ID[t.key]) plan.push({ id: KEY2ID[t.key] });
+    else missing.push(t.text);
+  });
+  return { plan: plan, missing: missing };
+}
+const REC = {};          /* id -> false once a clip is known to be missing */
+let HAS_REC = null;       /* false when the audio folder has no recordings at all */
+let player = null, speakToken = 0;
+(function () { try { const a = new Audio(); a.preload = 'metadata'; a.addEventListener('loadedmetadata', () => { HAS_REC = true; }, { once: true }); a.addEventListener('error', () => { if (a.error && a.error.code === 4) HAS_REC = false; }, { once: true }); a.src = 'audio/op-minus.mp3'; a.load(); } catch (e) { HAS_REC = false; } })();
+function stopSpeaking() {
+  speakToken++;
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+  try { if (player) { player.onended = null; player.onerror = null; player.pause(); } } catch (e) {}
+}
+function deviceSpeak(text) {
+  if (!('speechSynthesis' in window)) return;
+  const spoken = text.replace(/(^|[\s(])−(?=\d)/g, '$1negative ').replace(/−/g, 'minus').replace(/[()]/g, '').replace(/°/g, ' degrees').replace(/±/g, 'plus-minus');
+  setTimeout(() => { const u = new SpeechSynthesisUtterance(spoken); u.rate = 0.95; speechSynthesis.speak(u); }, 40);
+}
 function speakText(text) {
-  if (OPT.fast || !('speechSynthesis' in window)) return;
-  try { speechSynthesis.cancel(); } catch (e) {}
-  setTimeout(() => { const u = new SpeechSynthesisUtterance(text.replace(/−/g, 'minus ').replace(/[()]/g, '').replace(/°/g, ' degrees')); u.rate = 0.95; speechSynthesis.speak(u); }, 40);
+  if (OPT.fast) return;
+  stopSpeaking();
+  const my = speakToken;
+  const sp = speechPlan(text);
+  const clips = sp.plan.filter(x => x.id);
+  if (HAS_REC === false || sp.missing.length || !clips.length || clips.some(x => REC[x.id] === false)) { deviceSpeak(text); return; }
+  /* The tap that asked for this is what lets a phone play sound, so the player is made here. */
+  if (!player) { try { player = new Audio(); } catch (e) { deviceSpeak(text); return; } }
+  let i = 0, fellBack = false;
+  const fail = (id) => {
+    if (id) REC[id] = false;
+    if (my !== speakToken || fellBack) return;
+    fellBack = true;
+    try { player.onended = null; player.pause(); } catch (e) {}
+    deviceSpeak(text);
+  };
+  const next = () => {
+    if (my !== speakToken) return;
+    while (i < sp.plan.length && sp.plan[i].pause) {
+      const ms = sp.plan[i++].pause;
+      if (i < sp.plan.length) { setTimeout(next, ms); return; }
+    }
+    if (i >= sp.plan.length) { player.onerror = null; return; }
+    const id = sp.plan[i++].id;
+    let att = 0;
+    const attempt = () => {
+      const mine = ++att;
+      const retryOr = () => { if (my !== speakToken || mine !== att) return; if (att < 2) setTimeout(() => { if (my === speakToken && mine === att) attempt(); }, 250); else fail(null); };
+      player.onended = next;
+      player.onerror = () => { if (mine !== att) return; if (player.error && player.error.code === 4) fail(id); else retryOr(); };
+      player.src = 'audio/' + id + '.mp3';
+      const p = player.play();
+      if (p && p.catch) p.catch((err) => { if (my !== speakToken || mine !== att) return; if (err && err.name === 'NotSupportedError') return; retryOr(); });
+    };
+    attempt();
+  };
+  next();
 }
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';
 function explain(sel, items) {
@@ -613,7 +981,8 @@ function explain(sel, items) {
     d.innerHTML = headSvg(it.who) + '<div style="flex:1">' + (it.title ? '<b>' + it.title + '</b>' : '') + '<span>' + it.text + '</span></div>';
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'spk'; b.innerHTML = SPK; b.setAttribute('aria-label', 'Read this aloud');
-    const words = (it.title ? it.title + ' ' : '') + it.text;
+    /* A heading gets a full stop when read aloud, so it doesn't run into the text. */
+    const words = (it.title ? it.title + (/[.?!:]$/.test(it.title) ? ' ' : '. ') : '') + it.text;
     b.addEventListener('click', () => speakText(words));
     d.appendChild(b);
     box.appendChild(d);
@@ -1409,7 +1778,7 @@ document.querySelectorAll('#scr-teach input').forEach(i => i.addEventListener('i
 $('#nav-menu').addEventListener('click', goMenu);
 $('#nav-cast').addEventListener('click', () => { renderCast(); show('cast'); });
 $('#nav-teach').addEventListener('click', () => show('teach'));
-$('#nav-voice').addEventListener('click', () => { OPT.voice = !OPT.voice; $('#nav-voice').setAttribute('aria-pressed', String(OPT.voice)); if (!OPT.voice) { try { speechSynthesis.cancel(); } catch (e) {} } });
+$('#nav-voice').addEventListener('click', () => { OPT.voice = !OPT.voice; $('#nav-voice').setAttribute('aria-pressed', String(OPT.voice)); if (!OPT.voice) stopSpeaking(); });
 let lastW = 0;
 window.addEventListener('resize', () => { const w = window.innerWidth; if (Math.abs(w - lastW) > 8 && !busy) { lastW = w; render(); } });
 goMenu();
@@ -1418,7 +1787,8 @@ goMenu();
 window.BZ = {
   api: { D: D, DEPTHS: DEPTHS, depth: () => DEPTH, setDepth: (d) => { DEPTH = d; renderCast(); }, R: R, groupAnswer: groupAnswer, checks: checks, breaks: breaks, thought: thought,
          patternCounterexample: patternCounterexample, turnSet: turnSet, makeMystery: makeMystery, mysterySet: mysterySet, mysteryUnique: mysteryUnique,
-         validateMystery: validateMystery, columns: columns, friendlyJumps: friendlyJumps, needsRegroup: needsRegroup, zeroOnTop: zeroOnTop, fmt: F, prob: probText, ctx: ctxText },
+         validateMystery: validateMystery, columns: columns, friendlyJumps: friendlyJumps, needsRegroup: needsRegroup, zeroOnTop: zeroOnTop, fmt: F, prob: probText, ctx: ctxText,
+         speechTokens: speechTokens, speechPlan: speechPlan, wholeLines: wholeLines, SAY: SAY, NUMSAY: NUMSAY, WHY: WHY, rec: (id) => REC[id], hasRec: () => HAS_REC, playerSrc: () => (player && player.src) || '' },
   ui: {
     fast: (on) => { OPT.fast = !!on; },
     intro: intro, goMenu: goMenu, setDepth: setDepth,

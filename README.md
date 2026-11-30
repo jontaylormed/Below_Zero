@@ -81,7 +81,7 @@ Comparing solution methods side by side (Rittle-Johnson & Star, 2007) and explai
 ## Accessibility
 
 - **Keyboard:** answers are typed and checked with Enter; every button, card and stepper works with Tab and Enter.
-- **Read aloud:** off by default for older students. Every explanation has a speaker button, and Read aloud in the menu reads each new explanation.
+- **Read aloud:** off by default for older students. Every explanation has a speaker button, and Read aloud in the menu reads each new explanation. Sentences play in a recorded voice once the clips are in `audio/` (see [`audio/README.md`](audio/README.md)); until then, and for any sentence missing a clip, the device voice reads it.
 - **Screen readers:** explanations and the opener's roll call are announced through live regions.
 - **Color is never the only signal:** every add-back says "checks" or "lands on …" in words.
 - **Contrast:** text is 7.2:1 or better; drawings are 3:1 or better.

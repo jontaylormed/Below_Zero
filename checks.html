@@ -204,6 +204,72 @@
     check('Make a mystery: refuses a shallow problem with the bigger number second', !!A.validateMystery('crab', [{ a: 27, b: 52 }, { a: 61, b: 19 }, { a: 95, b: 40 }], { a: 300, b: 7 }));
     check('Make a mystery: accepts 52 − 27, 403 − 158, 86 − 32 for Crab (shallow)', !A.validateMystery('crab', [{ a: 52, b: 27 }, { a: 403, b: 158 }, { a: 86, b: 32 }], { a: 61, b: 19 }), A.validateMystery('crab', [{ a: 52, b: 27 }, { a: 403, b: 158 }, { a: 86, b: 32 }], { a: 61, b: 19 }));
 
+    // ---- Recorded voice: every sentence the tool says splits into recorded pieces ----
+    var said = {}, live = function () { return win.document.querySelector('#live').textContent; };
+    var grab = function () { var t = live(); if (t) said[t] = 1; };
+    var tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
+    var clickIn = async function (sel, txt) { var b = Array.prototype.find.call(win.document.querySelectorAll(sel + ' button'), function (x) { return x.textContent.indexOf(txt) >= 0; }); if (b) { b.click(); await tick(); await tick(); } return !!b; };
+    U.fast(true);
+    for (var di = 0; di < A.DEPTHS.length; di++) {
+      var dd = A.DEPTHS[di], DD = A.D[dd];
+      U.setDepth(dd);
+      for (var st = 0; st <= DD.cast.length + 1; st++) { await U.intro(st); grab(); }
+      for (var seed = 1; seed <= 6; seed++) {
+        var set = A.turnSet(seed); U.turn(set);
+        for (var ti = 0; ti < set.length; ti++) {
+          grab();
+          var tp = set[ti], right = tp.a - tp.b;
+          var wr = DD.wrong.map(function (k) { return A.R(k).f(tp.a, tp.b); }).concat([right + 1]).filter(function (x, i, arr) { return x !== right && DD.answerOk(x) && arr.indexOf(x) === i; });
+          for (var wi = 0; wi < wr.length; wi++) { await U.answer(wr[wi]); grab(); U.retry(); }
+          if ((seed + ti) % 2) { await U.answer(right); grab(); } else { await U.answer(wr[0]); await U.bunny(); grab(); }
+          U.next(); grab();
+        }
+      }
+      for (seed = 1; seed <= 4; seed++) {
+        var ml = A.mysterySet(seed).filter(Boolean); U.mystery(ml);
+        for (var mj = 0; mj < ml.length; mj++) {
+          grab(); var my = ml[mj];
+          var rowsB = win.document.querySelectorAll('#mys-rows button');
+          for (var rb = 0; rb < rowsB.length; rb++) { rowsB[rb].click(); await tick(); await tick(); grab(); }
+          U.predict(my.p.say + 1); grab();
+          if (my.p.a - my.p.b !== my.p.say) { U.predict(my.p.a - my.p.b); grab(); }
+          if (!((seed + mj) % 2 && await clickIn('#mys-ctl', 'Show me'))) U.predict(my.p.say);
+          grab();
+          var others = DD.groups.filter(function (g) { return g !== my.g; });
+          for (var oi = 0; oi < others.length; oi++) { await U.pick(others[oi]); grab(); }
+          await U.pick(my.g); grab(); U.mysNext(); grab();
+        }
+      }
+      var bt = dd === 'shallow' ? [[52, 27], [403, 158], [700, 245], [95, 40], [300, 7], [999, 1], [100, 99]] : [[5, 2], [3, 5], [6, -2], [-1, 4], [-3, -7], [-5, -5], [0, 4], [7, -7]];
+      for (var wk = 0; wk < DD.wrong.length; wk++) {
+        U.breakStart(); U.breakPick(DD.wrong[wk]); grab();
+        for (var bi = 0; bi < bt.length; bi++) if (DD.inRange(bt[bi][0], bt[bi][1])) { await U.test(bt[bi][0], bt[bi][1]); grab(); }
+        for (var pi = 0; pi < DD.patterns.length; pi++) { await U.pattern(DD.patterns[pi].id); grab(); }
+      }
+      U.fix(); grab();
+      await U.fixShow(0); grab();
+      for (var ci = 0; ci < DD.fix.cards.length; ci++) { U.fixPick(DD.fix.cards[ci].id); grab(); for (var fi = 0; fi < DD.fix.board.length; fi++) { await U.fixShow(fi); grab(); } }
+      var winCard = DD.fix.cards.filter(function (c) { return DD.fix.board.every(function (r) { return A.checks(r[0], r[1], c.f(r[0], r[1])); }); })[0];
+      U.fixPick(winCard.id); await U.compare(); grab();
+      // The characters' thinking, over every problem at this depth (a wide sample at the shallow depth).
+      A.setDepth(dd);
+      DD.all().forEach(function (p) {
+        if (dd === 'shallow' && !(p[0] <= 60 || p[1] % 41 === 0 || p[0] - p[1] < 6 || p[0] % 100 < 2)) return;
+        DD.cast.forEach(function (k) { said[A.thought(k, p[0], p[1])] = 1; });
+      });
+    }
+    U.setDepth('shallow');
+    var allSaid = Object.keys(said), gaps = {}, gapCount = 0, usedIds = {};
+    allSaid.forEach(function (t) { var sp = A.speechPlan(t); sp.plan.forEach(function (x) { if (x.id) usedIds[x.id] = 1; }); if (sp.missing.length) { gapCount++; sp.missing.forEach(function (x) { gaps[x] = 1; }); } });
+    check('Recorded voice: all ' + allSaid.length + ' sentences the tool says split into recorded pieces (' + Object.keys(A.SAY).length + ' lines and phrases, ' + Object.keys(A.NUMSAY).length + ' numbers and math words)', gapCount === 0, Object.keys(gaps).slice(0, 6).join(' | '));
+    var unusedSay = Object.keys(A.SAY).filter(function (id) { return !usedIds[id]; });
+    check('Recorded voice: every recorded line and phrase is one the tool says', !unusedSay.length, unusedSay.slice(0, 6).join(', '));
+    var numOk = true;
+    for (var nv = -999; nv <= 1997; nv++) { var pl = A.speechPlan('That is ' + (nv < 0 ? '−' + (-nv) : nv) + '.').plan.filter(function (x) { return x.id; }); if (!pl.length || pl.some(function (x) { return x.id !== 'that-is' && !A.NUMSAY[x.id]; })) { numOk = false; break; } }
+    check('Recorded voice: every number from −999 to 1,997 is built from recorded number clips', numOk, 'first gap at ' + nv);
+    var dg = A.speechPlan('Go up 5 from −1°: 4°.').plan.filter(function (x) { return x.id; }).map(function (x) { return x.id; }).join(' ');
+    check('Recorded voice: degrees read as "negative one degree", "four degrees"', dg === 'go-up n5 from neg n1 deg1 n4 deg', dg);
+
     // ---- 6. Colors ----
     var css = win.getComputedStyle(win.document.documentElement);
     function cv(n) { return css.getPropertyValue(n).trim(); }

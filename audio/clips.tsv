@@ -1,0 +1,332 @@
+id	group	say	example
+hello-shallow	narrator	Five characters, five rules. Each one tries four hundred three minus one hundred fifty-six. Adding back decides who is right.
+job-shallow	narrator	Pip, Bunny and Owl are right every time, in different ways. Crab and Magpie only look right. Find out when their rules break, and fix them.
+why-shallow-crab	narrator	Smaller from bigger throws away the regrouping. When the top digit is too small, you have to trade from the next column.
+why-shallow-magpie	narrator	Zero on top does not mean copy the bottom. It means trade from the next column, just like any small top digit.
+fix-win-shallow	narrator	Card B passes all eight. That is regrouping: when a top digit is too small, trade from the next column.
+all-shallow	narrator	every problem from one minus zero to nine hundred ninety-nine minus nine hundred ninety-eight	The tool also checked every problem from 1 − 0 to 999 − 998.
+pattern-shallow-regroup	narrator	a column needs regrouping (the top digit is smaller)	Crab's rule breaks exactly when a column needs regrouping (the top digit is smaller).
+pattern-shallow-zero-top	narrator	a column has zero on top and a bigger digit under it	Magpie's rule breaks exactly when a column has 0 on top and a bigger digit under it.
+hello-middle	narrator	Four characters, four rules. It was three degrees, and it dropped five degrees. Each one says what the temperature is now. Adding back decides.
+job-middle	narrator	Bunny and Owl are right every time. Find out when Pip's rule and Crab's rule break, and fix them.
+why-middle-pip	narrator	A temperature can keep dropping below zero. Zero is not the bottom of a thermometer.
+why-middle-crab	narrator	Sizes alone throw away which side of zero you are on.
+fix-win-middle	narrator	Card C passes all eight. That is Bunny's rule. Below zero is real, and direction matters.
+all-middle	narrator	every pair of different temperatures from negative ten degrees to ten degrees	The tool also checked every pair of different temperatures from −10° to 10°.
+pattern-middle-below-or-second	narrator	the answer is below zero, or the second temperature is below zero	Pip's rule breaks exactly when the answer is below zero, or the second temperature is below zero.
+pattern-middle-neg-or-opp	narrator	the answer is below zero, or the two temperatures are on opposite sides of zero	Crab's rule breaks exactly when the answer is below zero, or the two temperatures are on opposite sides of zero.
+hello-deep	narrator	Five characters, five rules. Each one tries negative six minus negative two. Adding back decides who is right.
+job-deep	narrator	Bunny and Owl are right every time. Pip, Crab and Magpie each work sometimes. Find out when their rules break, and fix them.
+why-deep-pip	narrator	Pip treats negative four like four. Subtracting negative four means hopping the other way. That is Owl's rule: turn the second number around.
+why-deep-magpie	narrator	Two minus signs make a plus is only true when the minus signs are next to each other: a minus negative b. Not when the first number is negative.
+why-deep-crab	narrator	Sizes alone throw away the direction. Direction is the whole point below zero.
+fix-win-deep	narrator	Card B passes all eight. Hop back for a positive, hop forward for a negative. That is Owl's rule: add the opposite.
+all-deep	narrator	all four hundred forty-one problems from negative ten minus negative ten to ten minus ten	The tool also checked all 441 problems from −10 − (−10) to 10 − 10.
+pattern-deep-second-neg	narrator	the second number is negative	Pip's rule breaks exactly when the second number is negative.
+pattern-deep-first-neg	narrator	the first number is negative	Magpie's rule breaks exactly when the first number is negative.
+pattern-deep-neg-or-opp	narrator	the right answer is negative, or the two numbers have opposite signs	Crab's rule breaks exactly when the right answer is negative, or the two numbers have opposite signs.
+n0	number	zero
+n1	number	one
+n2	number	two
+n3	number	three
+n4	number	four
+n5	number	five
+n6	number	six
+n7	number	seven
+n8	number	eight
+n9	number	nine
+n10	number	ten
+n11	number	eleven
+n12	number	twelve
+n13	number	thirteen
+n14	number	fourteen
+n15	number	fifteen
+n16	number	sixteen
+n17	number	seventeen
+n18	number	eighteen
+n19	number	nineteen
+n20	number	twenty
+n21	number	twenty-one
+n22	number	twenty-two
+n23	number	twenty-three
+n24	number	twenty-four
+n25	number	twenty-five
+n26	number	twenty-six
+n27	number	twenty-seven
+n28	number	twenty-eight
+n29	number	twenty-nine
+n30	number	thirty
+n31	number	thirty-one
+n32	number	thirty-two
+n33	number	thirty-three
+n34	number	thirty-four
+n35	number	thirty-five
+n36	number	thirty-six
+n37	number	thirty-seven
+n38	number	thirty-eight
+n39	number	thirty-nine
+n40	number	forty
+n41	number	forty-one
+n42	number	forty-two
+n43	number	forty-three
+n44	number	forty-four
+n45	number	forty-five
+n46	number	forty-six
+n47	number	forty-seven
+n48	number	forty-eight
+n49	number	forty-nine
+n50	number	fifty
+n51	number	fifty-one
+n52	number	fifty-two
+n53	number	fifty-three
+n54	number	fifty-four
+n55	number	fifty-five
+n56	number	fifty-six
+n57	number	fifty-seven
+n58	number	fifty-eight
+n59	number	fifty-nine
+n60	number	sixty
+n61	number	sixty-one
+n62	number	sixty-two
+n63	number	sixty-three
+n64	number	sixty-four
+n65	number	sixty-five
+n66	number	sixty-six
+n67	number	sixty-seven
+n68	number	sixty-eight
+n69	number	sixty-nine
+n70	number	seventy
+n71	number	seventy-one
+n72	number	seventy-two
+n73	number	seventy-three
+n74	number	seventy-four
+n75	number	seventy-five
+n76	number	seventy-six
+n77	number	seventy-seven
+n78	number	seventy-eight
+n79	number	seventy-nine
+n80	number	eighty
+n81	number	eighty-one
+n82	number	eighty-two
+n83	number	eighty-three
+n84	number	eighty-four
+n85	number	eighty-five
+n86	number	eighty-six
+n87	number	eighty-seven
+n88	number	eighty-eight
+n89	number	eighty-nine
+n90	number	ninety
+n91	number	ninety-one
+n92	number	ninety-two
+n93	number	ninety-three
+n94	number	ninety-four
+n95	number	ninety-five
+n96	number	ninety-six
+n97	number	ninety-seven
+n98	number	ninety-eight
+n99	number	ninety-nine
+h1	number	one hundred
+h2	number	two hundred
+h3	number	three hundred
+h4	number	four hundred
+h5	number	five hundred
+h6	number	six hundred
+h7	number	seven hundred
+h8	number	eight hundred
+h9	number	nine hundred
+k1	number	one thousand
+neg	number	negative
+deg	number	degrees
+deg1	number	degree
+op-minus	math	minus
+op-plus	math	plus
+op-equals	math	equals
+i-count-back-by-ones-from	lead	I count back by ones from	I count back by ones from 2. 1 hop later, I land on 1.
+hops-later-i-land-on	lead	hops later, I land on	I count back by ones from 403. 156 hops later, I land on 247.
+start-at	lead	Start at	Start at 247 and add back 156.
+and-add-back	lead	and add back	Start at 2 and add back 1. You land on 3, the first number. It checks.
+you-land-on	lead	You land on	Start at 2 and add back 1. You land on 3, the first number. It checks.
+from	lead	From	From 0, I jump +1 to 1. That is 1.
+i-jump	lead	I jump	From 156, I jump +4 to 160, +40 to 200.
+to	lead	to	From 156, I jump +4 to 160, +40 to 200.
+that-is	lead	That is	From 0, I jump +1 to 1. That is 1.
+add	lead	Add	Add 9 to both: 11 − 10. Same gap, friendlier numbers. That is 1.
+and	lead	and	Ones: 3 and 6, smaller from bigger: 3.
+so	lead	So	Ones: 1 and 0: 1. So 1.
+not	lead	not	You land on 13, not −3. It does not check.
+is-on-top-so-i-write-the	lead	is on top, so I write the	In the ones, 0 is on top, so I write the 1. The rest is normal. So 11.
+pip-says	lead	Pip says	Pip says 0°. It does not check.
+bunny-says	lead	Bunny says	Bunny says 2°. It checks.
+owl-says	lead	Owl says	Owl says 2°. It checks.
+crab-says	lead	Crab says	Crab says 2°. It does not check.
+magpie-says	lead	Magpie says	Magpie says 8. It does not check.
+none-of-the-rules-here-gives	lead	None of the rules here gives	None of the rules here gives 8.
+crabs-rule-and-magpies-rule-both-say	lead	Crab's rule and Magpie's rule both say	Crab's rule and Magpie's rule both say 15.
+the-mystery-would-not-say	lead	The mystery would not say	The mystery would not say 9. Look at its three answers again.
+the-mystery-says	lead	The mystery says	The mystery says 8. Now, whose rule gives that?
+magpies-rule-says	lead	Magpie's rule says	Magpie's rule says 9 for 3 − (−6). The mystery said 3.
+for	lead	for	Crab's rule says 3 for 4 − 7. The mystery said −3.
+the-mystery-said	lead	The mystery said	Crab's rule says 3 for 4 − 7. The mystery said −3.
+says	lead	says	A right rule (Bunny or Owl) says 9 for 3 − (−6).
+crabs-rule-says	lead	Crab's rule says	Crab's rule says 3 for 4 − 7.
+card-a-breaks-on	lead	Card A breaks on	Card A breaks on 6 of 8.
+of	lead	of	Card A breaks on 6 of 8.
+card-b-passes-all	lead	Card B passes all	Card B passes all 8.
+card-c-breaks-on	lead	Card C breaks on	Card C breaks on 4 of 8.
+card-d-breaks-on	lead	Card D breaks on	Card D breaks on 6 of 8.
+i-count-down	lead	I count down	I count down 1 from 1°. 0°.
+go-to	lead	Go to	Start at 0°. Go to 1°. That is 1 degree up, so 1°.
+degrees-down-so	lead	degrees down, so	That is 2 degrees down, so −2°.
+is	lead	is	1° − 0° is 1° + 0°.
+go-down	lead	Go down	Go down 1 from 2°: 1°.
+degrees-up-so	lead	degrees up, so	That is 2 degrees up, so 2°.
+pips-rule-and-crabs-rule-both-say	lead	Pip's rule and Crab's rule both say	Pip's rule and Crab's rule both say 3°.
+degree-down-so	lead	degree down, so	That is 1 degree down, so −1°.
+degree-up-so	lead	degree up, so	That is 1 degree up, so 1°.
+pips-rule-says	lead	Pip's rule says	Pip's rule says 0° for −6 − 7.
+card-b-breaks-on	lead	Card B breaks on	Card B breaks on 3 of 8.
+card-c-passes-all	lead	Card C passes all	Card C passes all 8.
+and-they-agree-on	lead	and they agree on	The tool tried all 441 problems from −10 − (−10) to 10 − 10, and they agree on 441.
+hop-back	lead	hop back	Minus means hop back. From 0, hop back 0. I land on 0.
+i-land-on	lead	I land on	From 0, hop back 0. I land on 0.
+hop-to	lead	Hop to	Start at 1. Hop to 0. That is 1 hop back, so −1.
+hops-back-so	lead	hops back, so	That is 2 hops back, so −2.
+turn	lead	Turn	Turn 0 around to 0. 0 + 0 = 0.
+around-to	lead	around to	Turn 0 around to 0. 0 + 0 = 0.
+hops-forward-so	lead	hops forward, so	That is 2 hops forward, so 2.
+hop-forward-so	lead	hop forward, so	That is 1 hop forward, so 1.
+hop-back-so	lead	hop back, so	That is 1 hop back, so −1.
+hop-later-i-land-on	lead	hop later, I land on	I count back by ones from 2. 1 hop later, I land on 1.
+go-up	lead	Go up	Go up 0 from 1°: 1°.
+i-am-already-on	lead	I am already on	Start at 0. I am already on 0. Zero hops, so 0.
+zero-hops-so	lead	Zero hops, so	Start at 0. I am already on 0. Zero hops, so 0.
+the-tool-also-checked	lead	The tool also checked	The tool also checked every problem from 1 − 0 to 999 − 998.
+crabs-rule-breaks-exactly-when	lead	Crab's rule breaks exactly when	Crab's rule breaks exactly when a column needs regrouping (the top digit is smaller).
+magpies-rule-breaks-exactly-when	lead	Magpie's rule breaks exactly when	Magpie's rule breaks exactly when a column has 0 on top and a bigger digit under it.
+pips-rule-breaks-exactly-when	lead	Pip's rule breaks exactly when	Pip's rule breaks exactly when the second number is negative.
+the-tool-tried	lead	The tool tried	The tool tried all 441 problems from −10 − (−10) to 10 − 10, and they agree on 441.
+meet-the-rules	end	Meet the rules.	Meet the rules. Five characters, five rules.
+pips-rule	end	Pip's rule.	Pip's rule: Count back by ones.
+add-back	end	Add back.	Add back. Start at 8 and add back 1.
+the-first-number	end	the first number.	You land on 3, the first number. It checks.
+it-checks	end	It checks.	You land on 3, the first number. It checks.
+bunnys-rule	end	Bunny's rule.	Bunny's rule: How far, and which way, from the second number to the first?
+owls-rule	end	Owl's rule.	Owl's rule: Minus means add the opposite.
+to-both	end	to both.	Add 9 to both: 11 − 10.
+same-gap-friendlier-numbers	end	Same gap, friendlier numbers.	Add 9 to both: 11 − 10. Same gap, friendlier numbers. That is 1.
+crabs-rule	end	Crab's rule.	Crab's rule: Sizes only. Take the smaller from the bigger.
+ones	end	Ones.	Ones: 1 and 0: 1. So 1.
+smaller-from-bigger	end	smaller from bigger.	Sizes only: 9 and 9. Smaller from bigger: 0.
+tens	end	Tens.	Tens: 1 and 1: 0. So 1.
+hundreds	end	Hundreds.	Hundreds: 1 and 1: 0. So 1.
+it-does-not-check	end	It does not check.	You land on 13, not −3. It does not check.
+magpies-rule	end	Magpie's rule.	Magpie's rule: Two minus signs make a plus.
+in-the-tens	end	In the tens.	In the tens, 0 is on top, so I write the 9.
+the-rest-is-normal	end	The rest is normal.	In the ones, 0 is on top, so I write the 1. The rest is normal. So 11.
+your-job	end	Your job.	Your job. Bunny and Owl are right every time.
+type-your-answer-and-tap-check-it	end	Type your answer and tap Check it.	Type your answer and tap Check it.
+that-is-pips-rule-bunnys-rule-and	end	That is Pip's rule, Bunny's rule and Owl's rule.	That is Pip's rule, Bunny's rule and Owl's rule. From 45, I jump +5 to 50.
+crab-and-magpie-get-this-one-right	end	Crab and Magpie get this one right too.	Crab and Magpie get this one right too. Their rules just happen to work here.
+their-rules-just-happen-to-work-here	end	Their rules just happen to work here.	Pip and Magpie get this one right too. Their rules just happen to work here.
+thats-crabs-rule	end	That's Crab's rule.	That's Crab's rule. Sizes only: 5 and 6.
+bunnys-way	end	Bunny's way.	Bunny's way. From 27, I jump +3 to 30, +4 to 34. That is 7.
+in-the-ones	end	In the ones.	In the ones, 0 is on top, so I write the 1.
+thats-magpies-rule	end	That's Magpie's rule.	That's Magpie's rule. 2 minus signs. That makes a plus.
+problems-checked	end	problems checked.	6 problems checked. Every answer got added back, right or wrong.
+every-answer-got-added-back-right-or	end	Every answer got added back, right or wrong.	6 problems checked. Every answer got added back, right or wrong. That is the habit.
+that-is-the-habit	end	That is the habit.	Every answer got added back, right or wrong. That is the habit.
+magpie-gets-this-one-right-too	end	Magpie gets this one right too.	Magpie gets this one right too. That rule just happens to work here.
+that-rule-just-happens-to-work-here	end	That rule just happens to work here.	Pip gets this one right too. That rule just happens to work here.
+look-at-what-the-mystery-does-in	end	Look at what the mystery does in each column.	Look at what the mystery does in each column. Then predict.
+then-predict	end	Then predict.	Look at what the mystery does in each column. Then predict.
+look-at-its-three-answers-again	end	Look at its three answers again.	The mystery would not say 9. Look at its three answers again.
+is-the-right-answer-but-the-mystery	end	is the right answer, but the mystery does not follow a right rule here.	5 is the right answer, but the mystery does not follow a right rule here.
+predict-what-it-would-say	end	Predict what it would say.	The mystery does not follow a right rule here. Predict what it would say.
+now-whose-rule-gives-that	end	Now, whose rule gives that?	The mystery says 8. Now, whose rule gives that?
+try-another-rule	end	Try another rule.	The mystery said −3. Try another rule.
+a-right-rule	end	A right rule	A right rule (Bunny or Owl) says 9 for 3 − (−6).
+pip-bunny-or-owl	end	Pip, Bunny or Owl	A right rule (Pip, Bunny or Owl) says 96 for 170 − 74.
+it-was-crab	end	It was Crab.	It was Crab. Sizes only. Take the smaller from the bigger.
+yes	end	Yes.	Yes. The mystery says 5. You have its rule in your head.
+you-have-its-rule-in-your-head	end	You have its rule in your head.	The mystery says 5. You have its rule in your head. Now name it.
+now-name-it	end	Now name it.	You have its rule in your head. Now name it.
+it-was-magpie	end	It was Magpie.	It was Magpie. Two minus signs make a plus.
+all-mysteries-solved	end	All mysteries solved.	All mysteries solved. You predicted a rule from the outside.
+you-predicted-a-rule-from-the-outside	end	You predicted a rule from the outside.	All mysteries solved. You predicted a rule from the outside.
+that-is-how-you-spot-it-in	end	That is how you spot it in your own work, too.	You predicted a rule from the outside. That is how you spot it in your own work, too.
+you-broke-crabs-rule	end	You broke Crab's rule!	You broke Crab's rule! Fine. Sometimes you have to regroup.
+find-two-more-breaks-then-look-for	end	Find two more breaks, then look for what they share.	Find two more breaks, then look for what they share.
+that-pattern-fits-every-test-on-your	end	That pattern fits every test on your board.	That pattern fits every test on your board. The tool also checked every problem from 1 − 0 to 999 − 998.
+some-of-your-tests-do-not-fit	end	Some of your tests do not fit that pattern.	Some of your tests do not fit that pattern. Look at the highlighted ones.
+look-at-the-highlighted-ones	end	Look at the highlighted ones.	Look at the highlighted ones. The pattern would put them in the other column.
+the-pattern-would-put-them-in-the	end	The pattern would put them in the other column.	Look at the highlighted ones. The pattern would put them in the other column.
+no-zeros-on-top-so-i-subtract	end	No zeros on top, so I subtract as usual.	No zeros on top, so I subtract as usual. So 1.
+you-broke-magpies-rule	end	You broke Magpie's rule!	You broke Magpie's rule! Zero is not nothing. Noted.
+pick-a-card-and-test-it	end	Pick a card and test it.	I would like a rule that works below zero. Pick a card and test it.
+pick-a-card-first-then-tap-a	end	Pick a card first, then tap a problem to see it on the line.	Pick a card first, then tap a problem to see it on the line.
+tap-a-problem-marked-breaks-to-see	end	Tap a problem marked "breaks" to see it on the line.	Card A breaks on 6 of 8. Tap a problem marked "breaks" to see it on the line.
+card-a	end	Card A.	Card A: 7 − 3 = 4.
+card-b	end	Card B.	Card B: 7 − 3 = 4.
+card-c	end	Card C.	Card C: −3 − 5 = 2.
+card-d	end	Card D.	Card D: −3 − 5 = 2.
+pip	end	Pip.	Pip: 398 hops.
+hops	end	hops.	Pip: 398 hops.
+bunny	end	Bunny.	Bunny: 2 jumps.
+jumps	end	jumps.	Bunny: 2 jumps.
+owl	end	Owl.	Owl: one slide.
+one-slide	end	one slide.	Owl: one slide. Add 2 to both: 405 − 400.
+three-right-rules	end	Three right rules.	Three right rules. Some are much faster here.
+some-are-much-faster-here	end	Some are much faster here.	Three right rules. Some are much faster here.
+when-the-two-numbers-are-close-counting	end	When the two numbers are close, counting up or sliding both numbers beats counting back by ones.	When the two numbers are close, counting up or sliding both numbers beats counting back by ones.
+but-a-drop-stops-at-zero	end	but a drop stops at zero.	I count down 9 from 0°, but a drop stops at zero. So 0°.
+sizes-only	end	Sizes only.	Sizes only: 9 and 9. Smaller from bigger: 0.
+use-plus-minus-for-a-number-below-zero	end	Use plus-minus for a number below zero.	Type your answer and tap Check it. Use ± for a number below zero.
+that-is-bunnys-rule-and-owls-rule	end	That is Bunny's rule and Owl's rule.	That is Bunny's rule and Owl's rule. Start at −4. Hop to −5.
+pip-and-crab-get-this-one-right	end	Pip and Crab get this one right too.	Pip and Crab get this one right too. Their rules just happen to work here.
+thats-pips-rule	end	That's Pip's rule.	That's Pip's rule. I count down 7 from 2°, but a drop stops at zero.
+crab-gets-this-one-right-too	end	Crab gets this one right too.	Crab gets this one right too. That rule just happens to work here.
+look-for-what-the-mystery-does-with	end	Look for what the mystery does with zero, the signs and the sizes.	Look for what the mystery does with zero, the signs and the sizes. Then predict.
+bunny-or-owl	end	Bunny or Owl	A right rule (Bunny or Owl) says 9 for 3 − (−6).
+it-was-pip	end	It was Pip.	It was Pip. Count down, but a drop stops at zero.
+you-broke-pips-rule	end	You broke Pip's rule!	You broke Pip's rule! Huh. It can get colder than zero.
+two-ways-same-answer	end	Two ways, same answer.	Two ways, same answer. Bunny measures the gap. Owl adds the opposite.
+bunny-measures-the-gap	end	Bunny measures the gap.	Two ways, same answer. Bunny measures the gap. Owl adds the opposite.
+owl-adds-the-opposite	end	Owl adds the opposite.	Bunny measures the gap. Owl adds the opposite.
+minus-means-hop-back	end	Minus means hop back.	Minus means hop back. From 0, hop back 0. I land on 0.
+minus-signs	end	minus signs.	2 minus signs. That makes a plus. 9 + 0 = 9.
+that-makes-a-plus	end	That makes a plus.	2 minus signs. That makes a plus. 9 + 0 = 9.
+pip-crab-and-magpie-get-this-one	end	Pip, Crab and Magpie get this one right too.	Pip, Crab and Magpie get this one right too. Their rules just happen to work here.
+pip-gets-this-one-right-too	end	Pip gets this one right too.	Pip gets this one right too. That rule just happens to work here.
+pip-and-magpie-get-this-one-right	end	Pip and Magpie get this one right too.	Pip and Magpie get this one right too. Their rules just happen to work here.
+only-one-minus-sign-so-i-subtract	end	Only one minus sign, so I subtract as usual.	Only one minus sign, so I subtract as usual: 0.
+is-already-friendly	end	is already friendly.	0 is already friendly. 1 − 0 = 1.
+pip-shallow-rule	character	Count back by ones.
+pip-middle-rule	character	Count down, but a drop stops at zero.
+pip-middle-quip	character	Zero is the bottom. Everyone knows that.
+pip-middle-broke	character	Huh. It can get colder than zero.
+fix-ask-middle	character	I would like a rule that works below zero.
+pip-deep-rule	character	Minus means hop back the number.
+pip-deep-quip	character	Minus means back. It has worked every day of my life.
+pip-deep-broke	character	Huh. The pond never used to go this low.
+crab-shallow-rule	character	In each column, take the smaller digit from the bigger digit.
+crab-shallow-quip	character	Top or bottom, smaller from bigger. Simple.
+crab-shallow-broke	character	Fine. Sometimes you have to regroup.
+fix-ask-shallow	character	I would like a rule that works when a column needs regrouping.
+crab-middle-rule	character	Sizes only. Take the smaller from the bigger.
+crab-middle-quip	character	Above zero, below zero. Sizes are sizes.
+crab-middle-broke	character	Fine. Which side of zero matters.
+crab-deep-rule	character	Take the smaller size from the bigger size. Ignore the signs.
+crab-deep-quip	character	Signs are drama. I just do sizes.
+crab-deep-broke	character	Fine. Signs matter. Sometimes.
+magpie-shallow-rule	character	Zero on top? Just write the bottom digit. Otherwise subtract as usual.
+magpie-shallow-quip	character	Zero minus anything is that thing. Obviously.
+magpie-shallow-broke	character	Zero is not nothing. Noted.
+magpie-deep-rule	character	Two minus signs make a plus. If you see two or more, add the sizes. Otherwise subtract as usual.
+magpie-deep-quip	character	Two minus signs? Plus. Everyone knows that.
+magpie-deep-broke	character	Two minus signs. And yet.
+bunny-shallow-rule	character	Count up from the second number to the first, in friendly jumps.
+bunny-middle-rule	character	How far, and which way, from the second temperature to the first?
+bunny-deep-rule	character	How far, and which way, from the second number to the first?
+owl-shallow-rule	character	Add the same amount to both numbers to make the second one friendly. The gap stays the same.
+owl-middle-rule	character	Minus means add the opposite. A drop of five degrees is adding negative five degrees.
+owl-deep-rule	character	Minus means add the opposite. Turn the second number around, then hop.
