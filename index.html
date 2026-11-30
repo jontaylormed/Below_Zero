@@ -933,9 +933,15 @@ function speechPlan(text) {
 const REC = {};          /* id -> false once a clip is known to be missing */
 let HAS_REC = null;       /* false when the audio folder has no recordings at all */
 let player = null, speakToken = 0;
+/* Resolves when the passage being read aloud ends, or is stopped. */
+let speakDone = Promise.resolve(), SPEAK_END = null;
+const endSpeech = () => { if (SPEAK_END) { const f = SPEAK_END; SPEAK_END = null; f(); } };
+/* Let the voice finish before the next step talks over it (a slow rule, a long thought); never wait forever. */
+function untilQuiet() { return OPT.voice && !OPT.fast ? Promise.race([speakDone, new Promise(r => setTimeout(r, 15000))]) : Promise.resolve(); }
 (function () { try { const a = new Audio(); a.preload = 'metadata'; a.addEventListener('loadedmetadata', () => { HAS_REC = true; }, { once: true }); a.addEventListener('error', () => { if (a.error && a.error.code === 4) HAS_REC = false; }, { once: true }); a.src = 'audio/op-minus.mp3'; a.load(); } catch (e) { HAS_REC = false; } })();
 function stopSpeaking() {
   speakToken++;
+  endSpeech();
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
   try { if (player) { player.onended = null; player.onerror = null; player.pause(); } } catch (e) {}
 }
@@ -967,10 +973,13 @@ function speechChunks(text) {
 /* Speaks a passage one sentence at a time: a sentence whose clips are all recorded plays in the recorded
    voice; any other sentence is read by the device voice. Two voices never mix inside one sentence. */
 function speakText(text) {
-  if (OPT.fast) return;
+  if (OPT.fast) return Promise.resolve();
   stopSpeaking();
   const my = speakToken;
   const chunks = speechChunks(text);
+  if (!chunks.length) return Promise.resolve();
+  speakDone = new Promise(r => { SPEAK_END = r; });
+  const finished = () => { if (my === speakToken) endSpeech(); };
   let ci = 0;
   const device = (c, done) => {
     if (!('speechSynthesis' in window)) { done(); return; }
@@ -1004,7 +1013,9 @@ function speakText(text) {
       let att = 0;
       const attempt = () => {
         const mine = ++att;
-        const retryOr = () => { if (my !== speakToken || mine !== att) return; if (att < 2) setTimeout(() => { if (my === speakToken && mine === att) attempt(); }, 250); else fail(null); };
+        /* A phone on a slow connection can miss a clip once or twice; try three times before the sentence
+           goes to the device voice. */
+        const retryOr = () => { if (my !== speakToken || mine !== att) return; if (att < 3) setTimeout(() => { if (my === speakToken && mine === att) attempt(); }, 300 * att); else fail(null); };
         player.onended = next;
         player.onerror = () => { if (mine !== att) return; if (player.error && player.error.code === 4) fail(id); else retryOr(); };
         player.src = 'audio/' + id + '.mp3';
@@ -1018,7 +1029,7 @@ function speakText(text) {
   const nextChunk = () => {
     if (my !== speakToken || ci >= chunks.length) return;
     const c = chunks[ci++];
-    const go = () => { if (ci < chunks.length) setTimeout(nextChunk, c.after); };
+    const go = () => { if (ci < chunks.length) setTimeout(nextChunk, c.after); else finished(); };
     const canPlay = HAS_REC !== false && !c.missing && c.plan.some(x => x.id) && c.plan.every(x => !x.id || REC[x.id] !== false);
     if (!canPlay) { device(c, go); return; }
     /* The tap that asked for this is what lets a phone play sound, so the player is made here. */
@@ -1026,6 +1037,7 @@ function speakText(text) {
     recorded(c, go, () => device(c, go));
   };
   nextChunk();
+  return speakDone;
 }
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';
 function explain(sel, items) {
@@ -1278,6 +1290,9 @@ async function actOut(who, a, b) {
 /* Adding back: start at the answer, add the second number. */
 async function runCheck(x, label) {
   const sc = SC;
+  /* The rule is still being read (Bunny, Owl and Crab read slowly): let it finish before adding back. */
+  await untilQuiet();
+  if (SC !== sc) return false;
   const c = { label: label, x: x, b: sc.b, arcs: [], done: false, ok: false };
   sc.checks.push(c);
   render();
@@ -1795,11 +1810,11 @@ async function fixCompare() {
   if (DEPTH === 'shallow') {
     await actOut('pip', a, b);
     explain('#fix-explain', [{ who: 'pip', text: thought('pip', a, b) }]);
-    await wait(900);
+    await wait(900); await untilQuiet();
     SC.act = []; SC.tokens = []; SC.pts = [b, a, t]; render();
     await actOut('bunny', a, b);
     explain('#fix-explain', [{ who: 'pip', text: 'Pip: ' + b + ' hops.' }, { who: 'bunny', text: 'Bunny: ' + friendlyJumps(b, a).length + ' jumps. ' + thought('bunny', a, b) }]);
-    await wait(900);
+    await wait(900); await untilQuiet();
     SC.act = []; SC.tokens = []; render();
     await actOut('owl', a, b);
     explain('#fix-explain', [{ who: 'pip', text: 'Pip: ' + b + ' hops.' }, { who: 'bunny', text: 'Bunny: ' + friendlyJumps(b, a).length + ' jumps. ' + thought('bunny', a, b) },
@@ -1808,7 +1823,7 @@ async function fixCompare() {
   } else {
     await actOut('bunny', a, b);
     explain('#fix-explain', [{ who: 'bunny', text: thought('bunny', a, b) }]);
-    await wait(900);
+    await wait(900); await untilQuiet();
     SC.act = []; SC.tokens = []; render();
     await actOut('owl', a, b);
     let agree = 0; Dp().all().forEach(([p, q]) => { if (R('bunny').f(p, q) === R('owl').f(p, q)) agree++; });
