@@ -284,8 +284,14 @@
     var unusedSay = Object.keys(A.SAY).filter(function (id) { return !usedIds[id]; });
     check('Recorded voice: every recorded line and phrase is one the tool says', !unusedSay.length, unusedSay.slice(0, 6).join(', '));
     var numOk = true;
-    for (var nv = -999; nv <= 1997; nv++) { var pl = A.speechPlan('That is ' + (nv < 0 ? '−' + (-nv) : nv) + '.').plan.filter(function (x) { return x.id; }); if (!pl.length || pl.some(function (x) { return x.id !== 'that-is' && !A.NUMSAY[x.id]; })) { numOk = false; break; } }
+    for (var nv = -999; nv <= 1997; nv++) { var pl = A.speechPlan('That is ' + (nv < 0 ? '−' + (-nv) : nv) + '.').plan.filter(function (x) { return x.id; }); if (!pl.length || pl.some(function (x) { return x.id !== 'that-is' && x.id !== 'and' && !A.NUMSAY[x.id]; })) { numOk = false; break; } }
     check('Recorded voice: every number from −999 to 1,997 is built from recorded number clips', numOk, 'first gap at ' + nv);
+    var n409 = A.speechPlan('That is 409.').plan.filter(function (x) { return x.id; }).map(function (x) { return x.id; }).join(' ');
+    var n1005 = A.speechPlan('That is 1005.').plan.filter(function (x) { return x.id; }).map(function (x) { return x.id; }).join(' ');
+    var n300 = A.speechPlan('That is 300.').plan.filter(function (x) { return x.id; }).map(function (x) { return x.id; }).join(' ');
+    var n210 = A.speechPlan('That is 210.').plan.filter(function (x) { return x.id; }).map(function (x) { return x.id; }).join(' ');
+    var n456 = A.speechPlan('That is 456.').plan.filter(function (x) { return x.id; }).map(function (x) { return x.id; }).join(' ');
+    check('Recorded voice: "and" comes only before a lone digit: 409 is "four hundred and nine", 1005 is "one thousand and five", 210 is "two hundred ten", 456 is "four hundred fifty-six", 300 is just "three hundred"', n409 === 'that-is h4 and n9' && n1005 === 'that-is k1 and n5' && n210 === 'that-is h2 n10' && n456 === 'that-is h4 n56' && n300 === 'that-is h3', [n409, n1005, n210, n456, n300].join(' | '));
     var dg = A.speechPlan('Go up 5 from −1°: 4°.').plan.filter(function (x) { return x.id; }).map(function (x) { return x.id; }).join(' ');
     check('Recorded voice: degrees read as "negative one degree", "four degrees"', dg === 'go-up n5 from neg n1 deg1 n4 deg', dg);
 

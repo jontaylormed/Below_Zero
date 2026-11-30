@@ -1,6 +1,6 @@
 # Below Zero Recording Script
 
-One take, straight down the page: 331 lines, about 15 minutes. [`../cut-recording.ps1`](../cut-recording.ps1) cuts the take into one MP3 per line in this folder, named by its ID. The tool then plays a sentence from the clips when every piece of it is recorded, and adds its own pauses at punctuation. [`clips.tsv`](clips.tsv) is the list both use; it matches `SAY` in `index.html` (the checks page fails if a sentence the tool says has no clip).
+One take, straight down the page: 334 lines, about 15 minutes. [`../cut-recording.ps1`](../cut-recording.ps1) cuts the take into one MP3 per line in this folder, named by its ID. The tool then plays a sentence from the clips when every piece of it is recorded, and adds its own pauses at punctuation. [`clips.tsv`](clips.tsv) is the list both use; it matches `SAY` in `index.html` (the checks page fails if a sentence the tool says has no clip).
 
 ## Three rules
 
@@ -29,22 +29,34 @@ The take was read fast and soft in places, so it took several passes, combined:
 4. `matches-fix.csv` in the check folder holds three hand fixes (a clip that ran into its neighbor, and one cut short).
 5. `combine-runs.ps1 -Gain 4.9 -LiftNumbers 5 -Force` takes each clip from its best match (ties go to the shorter take), sets pickups to the level of main-take clips of the same kind, lifts the numbers 5 dB to sit level with the sentences, raises everything 4.9 dB, and cuts the MP3s. All plain volume, no EQ or compression.
 
-## 1. The narrator (26)
+Pickups 4 (`Below Zero PickUps 4.wav`, 29 November 2026) re-reads 36 lines: the three setup lines, the three narrator lines with "and" in their numbers, and all 30 character lines in each character's own voice. It was matched with `-Only <the 36 ids, in sheet order> -LineGap 0.3 -Noise -45`. Two hand fixes in `matches-fix.csv` keep the cancelled attempts out of the Shallow and Middle setup lines. Then:
+
+```
+combine-runs.ps1 -Raw "<path>\Below Zero.wav" -Prefer "Below Zero PickUps 4.wav" -EQ "highpass=f=60:poles=2,equalizer=f=120.1:t=q:w=12:g=-30,equalizer=f=120.1:t=q:w=12:g=-15,equalizer=f=240.2:t=q:w=15:g=-15,equalizer=f=152.3:t=q:w=15:g=-12" -EQFor "Below Zero PickUps 4.wav" -Gain 4.9 -LiftNumbers 5 -Force
+```
+
+- `-Prefer` makes the take-4 reads replace the older ones, even where the older words matched a little better.
+- `-EQ`, at Jon's request (30 November 2026), applies to the take-4 clips only: a neighbor's machine left a steady 120 Hz hum in that take, about 30 dB above the room, with weaker tones at 152 and 240 Hz. The filter notches those few hertz out and rolls off below 60 Hz, under the voice. The earlier takes don't have the hum and get no EQ.
+
+## 1. The narrator (29)
 
 **Read:** Calm and dry, a little wry. Lines that start with a small letter finish a sentence.
 
 | File | Say |
 |---|---|
-| `hello-shallow.mp3` | Five characters, five rules. Each one tries four hundred three minus one hundred fifty-six. Adding back decides who is right. |
+| `hello-shallow.mp3` | Five characters, five rules. Each one tries four hundred and three minus one hundred and fifty-six. Adding back decides who is right. |
 | `job-shallow.mp3` | Pip, Bunny and Owl are right every time, in different ways. Crab and Magpie only look right. Find out when their rules break, and fix them. |
 | `why-shallow-crab.mp3` | Smaller from bigger throws away the regrouping. When the top digit is too small, you have to trade from the next column. |
 | `why-shallow-magpie.mp3` | Zero on top does not mean copy the bottom. It means trade from the next column, just like any small top digit. |
 | `fix-win-shallow.mp3` | Card B passes all eight. That is regrouping: when a top digit is too small, trade from the next column. |
-| `all-shallow.mp3` | every problem from one minus zero to nine hundred ninety-nine minus nine hundred ninety-eight |
+| `all-shallow.mp3` | every problem from one minus zero to nine hundred and ninety-nine minus nine hundred and ninety-eight |
 | `pattern-shallow-regroup.mp3` | a column needs regrouping (the top digit is smaller) |
 | `pattern-shallow-zero-top.mp3` | a column has zero on top and a bigger digit under it |
 | `hello-middle.mp3` | Four characters, four rules. It was three degrees, and it dropped five degrees. Each one says what the temperature is now. Adding back decides. |
 | `job-middle.mp3` | Bunny and Owl are right every time. Find out when Pip's rule and Crab's rule break, and fix them. |
+| `setup-middle.mp3` | These numbers are temperatures, in degrees Celsius. At zero degrees, a puddle freezes, so below zero means colder than freezing. (Added 29 November 2026: said before degrees first appear at the Middle depth.) |
+| `setup-shallow.mp3` | These are whole numbers, up to nine hundred and ninety-nine. Subtracting tells you how far apart two numbers are, like the distance between two mile markers on a road. (Added 29 November 2026.) |
+| `setup-deep.mp3` | These numbers are integers: whole numbers, zero, and their negatives. Negative numbers sit to the left of zero on the number line, like the floors below ground in an elevator. (Added 29 November 2026.) |
 | `why-middle-pip.mp3` | A temperature can keep dropping below zero. Zero is not the bottom of a thermometer. |
 | `why-middle-crab.mp3` | Sizes alone throw away which side of zero you are on. |
 | `fix-win-middle.mp3` | Card C passes all eight. That is Bunny's rule. Below zero is real, and direction matters. |
@@ -57,14 +69,14 @@ The take was read fast and soft in places, so it took several passes, combined:
 | `why-deep-magpie.mp3` | Two minus signs make a plus is only true when the minus signs are next to each other: a minus negative b. Not when the first number is negative. |
 | `why-deep-crab.mp3` | Sizes alone throw away the direction. Direction is the whole point below zero. |
 | `fix-win-deep.mp3` | Card B passes all eight. Hop back for a positive, hop forward for a negative. That is Owl's rule: add the opposite. |
-| `all-deep.mp3` | all four hundred forty-one problems from negative ten minus negative ten to ten minus ten |
+| `all-deep.mp3` | all four hundred and forty-one problems from negative ten minus negative ten to ten minus ten |
 | `pattern-deep-second-neg.mp3` | the second number is negative |
 | `pattern-deep-first-neg.mp3` | the first number is negative |
 | `pattern-deep-neg-or-opp.mp3` | the right answer is negative, or the two numbers have opposite signs |
 
 ## 2. Numbers and math words (116)
 
-**Read:** Level and crisp. These get joined to other clips, so no rise and no drop.
+**Read:** Level and crisp. These get joined to other clips, so no rise and no drop. Numbers over 100 get "and" only before a lone digit, like "four hundred and nine" (but "two hundred ten" and "four hundred fifty-six"): the tool adds the "and" clip itself.
 
 zero (`n0`) · one (`n1`) · two (`n2`) · three (`n3`) · four (`n4`) · five (`n5`) · six (`n6`) · seven (`n7`) · eight (`n8`) · nine (`n9`) · ten (`n10`) · eleven (`n11`) · twelve (`n12`) · thirteen (`n13`) · fourteen (`n14`) · fifteen (`n15`) · sixteen (`n16`) · seventeen (`n17`) · eighteen (`n18`) · nineteen (`n19`) · twenty (`n20`) · twenty-one (`n21`) · twenty-two (`n22`) · twenty-three (`n23`) · twenty-four (`n24`) · twenty-five (`n25`) · twenty-six (`n26`) · twenty-seven (`n27`) · twenty-eight (`n28`) · twenty-nine (`n29`) · thirty (`n30`) · thirty-one (`n31`) · thirty-two (`n32`) · thirty-three (`n33`) · thirty-four (`n34`) · thirty-five (`n35`) · thirty-six (`n36`) · thirty-seven (`n37`) · thirty-eight (`n38`) · thirty-nine (`n39`) · forty (`n40`) · forty-one (`n41`) · forty-two (`n42`) · forty-three (`n43`) · forty-four (`n44`) · forty-five (`n45`) · forty-six (`n46`) · forty-seven (`n47`) · forty-eight (`n48`) · forty-nine (`n49`) · fifty (`n50`) · fifty-one (`n51`) · fifty-two (`n52`) · fifty-three (`n53`) · fifty-four (`n54`) · fifty-five (`n55`) · fifty-six (`n56`) · fifty-seven (`n57`) · fifty-eight (`n58`) · fifty-nine (`n59`) · sixty (`n60`) · sixty-one (`n61`) · sixty-two (`n62`) · sixty-three (`n63`) · sixty-four (`n64`) · sixty-five (`n65`) · sixty-six (`n66`) · sixty-seven (`n67`) · sixty-eight (`n68`) · sixty-nine (`n69`) · seventy (`n70`) · seventy-one (`n71`) · seventy-two (`n72`) · seventy-three (`n73`) · seventy-four (`n74`) · seventy-five (`n75`) · seventy-six (`n76`) · seventy-seven (`n77`) · seventy-eight (`n78`) · seventy-nine (`n79`) · eighty (`n80`) · eighty-one (`n81`) · eighty-two (`n82`) · eighty-three (`n83`) · eighty-four (`n84`) · eighty-five (`n85`) · eighty-six (`n86`) · eighty-seven (`n87`) · eighty-eight (`n88`) · eighty-nine (`n89`) · ninety (`n90`) · ninety-one (`n91`) · ninety-two (`n92`) · ninety-three (`n93`) · ninety-four (`n94`) · ninety-five (`n95`) · ninety-six (`n96`) · ninety-seven (`n97`) · ninety-eight (`n98`) · ninety-nine (`n99`) · one hundred (`h1`) · two hundred (`h2`) · three hundred (`h3`) · four hundred (`h4`) · five hundred (`h5`) · six hundred (`h6`) · seven hundred (`h7`) · eight hundred (`h8`) · nine hundred (`h9`) · one thousand (`k1`) · negative (`neg`) · degrees (`deg`) · degree (`deg1`) · minus (`op-minus`) · plus (`op-plus`) · equals (`op-equals`)
 

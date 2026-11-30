@@ -71,12 +71,13 @@ $toolIds = @([regex]::Matches($sayBlock, '(?m)^\s*"([a-z0-9-]+)":') | ForEach-Ob
 $toolIds += (0..99 | ForEach-Object { "n$_" }) + (1..9 | ForEach-Object { "h$_" }) + @('k1', 'neg', 'deg', 'deg1', 'op-minus', 'op-plus', 'op-equals')
 $off = @($toolIds | Where-Object { -not $WORDS.ContainsKey($_) }) + @($items.id | Where-Object { $toolIds -notcontains $_ })
 if ($off.Count) { throw "audio/clips.tsv and the tool's clips don't match: $($off -join ', ')." }
-# A pickup recording of just a few lines: look only for those, in script order.
+# A pickup recording of just a few lines: look only for those, in the order -Only lists them (the pickup sheet's order).
 if ($Only.Count) {
   $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
   $bad = @($Only | Where-Object { -not $WORDS.ContainsKey($_) })
   if ($bad.Count) { throw "-Only names clips that don't exist: $($bad -join ', ')" }
-  $items = @($items | Where-Object { $Only -contains $_.id })
+  $byId = @{}; foreach ($it in $items) { $byId[$it.id] = $it }
+  $items = @($Only | Select-Object -Unique | ForEach-Object { $byId[$_] })
 }
 
 Add-Type -TypeDefinition @'
@@ -306,12 +307,17 @@ if ($Model) {
     }
     $texts += $cache[$key]
   }
-  # A spoken "cancel" (or "clap") throws out the read just before it, and is dropped itself.
+  # A spoken "cancel" (or "clap") throws out the stretch just before it, and is dropped itself. (Going back
+  # further, to the last long pause, ate whole groups of quick lines; a fumble read in several phrases gets
+  # a hand fix in matches-fix.csv instead.)
   $keep = New-Object System.Collections.ArrayList; $ktext = New-Object System.Collections.ArrayList
   for ($j = 0; $j -lt $kept.Count; $j++) {
     if ($texts[$j] -match '(?i)\b(cancel|clap)\b') {
       $at = (SegA $kept[$j]).ToString('0.0', $inv)
-      if ($j -gt 0 -and $keep.Count -and [object]::ReferenceEquals($keep[$keep.Count - 1], $kept[$j - 1])) {
+      # "cancel" said in the same breath as the fumble: that stretch is the fumble, so only it goes.
+      $rest = @(($texts[$j] -replace '(?i)\b(cancel|clap)\b', ' ') -split '[^A-Za-z0-9]+' | Where-Object { $_ })
+      if ($rest.Count -ge 3) { $report.Add("""$($texts[$j])"" at $at s: a fumble and its cancel in one breath, thrown out") }
+      elseif ($j -gt 0 -and $keep.Count -and [object]::ReferenceEquals($keep[$keep.Count - 1], $kept[$j - 1])) {
         $kept[$j - 1].note = 'fumble (cancelled)'
         $report.Add("""$($texts[$j])"" at $at s: threw out the read before it (""$($ktext[$ktext.Count - 1])"")")
         $keep.RemoveAt($keep.Count - 1); $ktext.RemoveAt($ktext.Count - 1)

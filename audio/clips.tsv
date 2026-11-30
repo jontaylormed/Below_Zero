@@ -1,14 +1,17 @@
 id	group	say	example
-hello-shallow	narrator	Five characters, five rules. Each one tries four hundred three minus one hundred fifty-six. Adding back decides who is right.
+hello-shallow	narrator	Five characters, five rules. Each one tries four hundred and three minus one hundred and fifty-six. Adding back decides who is right.
 job-shallow	narrator	Pip, Bunny and Owl are right every time, in different ways. Crab and Magpie only look right. Find out when their rules break, and fix them.
 why-shallow-crab	narrator	Smaller from bigger throws away the regrouping. When the top digit is too small, you have to trade from the next column.
 why-shallow-magpie	narrator	Zero on top does not mean copy the bottom. It means trade from the next column, just like any small top digit.
 fix-win-shallow	narrator	Card B passes all eight. That is regrouping: when a top digit is too small, trade from the next column.
-all-shallow	narrator	every problem from one minus zero to nine hundred ninety-nine minus nine hundred ninety-eight	The tool also checked every problem from 1 − 0 to 999 − 998.
+all-shallow	narrator	every problem from one minus zero to nine hundred and ninety-nine minus nine hundred and ninety-eight	The tool also checked every problem from 1 − 0 to 999 − 998.
 pattern-shallow-regroup	narrator	a column needs regrouping (the top digit is smaller)	Crab's rule breaks exactly when a column needs regrouping (the top digit is smaller).
 pattern-shallow-zero-top	narrator	a column has zero on top and a bigger digit under it	Magpie's rule breaks exactly when a column has 0 on top and a bigger digit under it.
 hello-middle	narrator	Four characters, four rules. It was three degrees, and it dropped five degrees. Each one says what the temperature is now. Adding back decides.
 job-middle	narrator	Bunny and Owl are right every time. Find out when Pip's rule and Crab's rule break, and fix them.
+setup-middle	narrator	These numbers are temperatures, in degrees Celsius. At zero degrees, a puddle freezes, so below zero means colder than freezing.	
+setup-shallow	narrator	These are whole numbers, up to nine hundred and ninety-nine. Subtracting tells you how far apart two numbers are, like the distance between two mile markers on a road.	
+setup-deep	narrator	These numbers are integers: whole numbers, zero, and their negatives. Negative numbers sit to the left of zero on the number line, like the floors below ground in an elevator.	
 why-middle-pip	narrator	A temperature can keep dropping below zero. Zero is not the bottom of a thermometer.
 why-middle-crab	narrator	Sizes alone throw away which side of zero you are on.
 fix-win-middle	narrator	Card C passes all eight. That is Bunny's rule. Below zero is real, and direction matters.
@@ -21,7 +24,7 @@ why-deep-pip	narrator	Pip treats negative four like four. Subtracting negative f
 why-deep-magpie	narrator	Two minus signs make a plus is only true when the minus signs are next to each other: a minus negative b. Not when the first number is negative.
 why-deep-crab	narrator	Sizes alone throw away the direction. Direction is the whole point below zero.
 fix-win-deep	narrator	Card B passes all eight. Hop back for a positive, hop forward for a negative. That is Owl's rule: add the opposite.
-all-deep	narrator	all four hundred forty-one problems from negative ten minus negative ten to ten minus ten	The tool also checked all 441 problems from −10 − (−10) to 10 − 10.
+all-deep	narrator	all four hundred and forty-one problems from negative ten minus negative ten to ten minus ten	The tool also checked all 441 problems from −10 − (−10) to 10 − 10.
 pattern-deep-second-neg	narrator	the second number is negative	Pip's rule breaks exactly when the second number is negative.
 pattern-deep-first-neg	narrator	the first number is negative	Magpie's rule breaks exactly when the first number is negative.
 pattern-deep-neg-or-opp	narrator	the right answer is negative, or the two numbers have opposite signs	Crab's rule breaks exactly when the right answer is negative, or the two numbers have opposite signs.

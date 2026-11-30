@@ -123,6 +123,7 @@ html.calm * { transition: none !important; animation: none !important; }
     <h1>Below Zero</h1>
     <p class="lead">Every way of subtracting is a rule. Some rules always work. Some only look like they do. Find out which, and why.</p>
     <div class="depths" role="group" aria-label="Depth" id="depths"></div>
+    <p class="lead" id="depth-setup" hidden></p>
     <div class="five menu" id="menu"></div>
     <h3 id="cast-title">The rules at this depth</h3>
     <div class="five" id="menu-cast"></div>
@@ -333,6 +334,7 @@ function friendlyJumps(from, to) {
 const D = {
   shallow: {
     name: 'Shallow', grade: 'Grade 4', sub: 'Whole numbers to 1,000', scaled: true, unit: '',
+    setup: 'These are whole numbers, up to 999. Subtracting tells you how far apart two numbers are, like the distance between two mile markers on a road.',
     fmt: (n) => sgn(n), fmtB: (n) => sgn(n),
     cast: ['pip', 'bunny', 'owl', 'crab', 'magpie'], wrong: ['crab', 'magpie'], groups: ['crab', 'magpie', 'right'],
     rightName: 'a right rule (Pip, Bunny or Owl)', rightFace: 'bunny', rightCard: 'Pip, Bunny or Owl',
@@ -392,6 +394,8 @@ const D = {
   },
   middle: {
     name: 'Middle', grade: 'Grade 5', sub: 'Temperatures across zero', scaled: false, unit: '°',
+    /* Said before degrees first appear in each activity, so students know these are temperatures. */
+    setup: 'These numbers are temperatures, in degrees Celsius. At 0°, a puddle freezes, so below zero means colder than freezing.',
     fmt: (n) => sgn(n) + '°', fmtB: (n) => sgn(n) + '°',
     cast: ['pip', 'crab', 'bunny', 'owl'], wrong: ['pip', 'crab'], groups: ['pip', 'crab', 'right'],
     rightName: 'a right rule (Bunny or Owl)', rightFace: 'bunny', rightCard: 'Bunny or Owl',
@@ -443,6 +447,7 @@ const D = {
   },
   deep: {
     name: 'Deep', grade: 'Grade 6', sub: 'Integers from −10 to 10', scaled: false, unit: '',
+    setup: 'These numbers are integers: whole numbers, zero, and their negatives. Negative numbers sit to the left of zero on the number line, like the floors below ground in an elevator.',
     fmt: (n) => sgn(n), fmtB: (n) => n < 0 ? '(' + sgn(n) + ')' : String(n),
     cast: ['pip', 'crab', 'magpie', 'bunny', 'owl'], wrong: ['pip', 'crab', 'magpie'], groups: ['pip', 'crab', 'magpie', 'right'],
     rightName: 'a right rule (Bunny or Owl)', rightFace: 'bunny', rightCard: 'Bunny or Owl',
@@ -496,6 +501,8 @@ const D = {
 const DEPTHS = ['shallow', 'middle', 'deep'];
 let DEPTH = 'shallow';
 const Dp = () => D[DEPTH];
+/* The depth's setup sentence (the temperature idea at the middle depth), to open an activity. */
+const withSetup = (s) => (Dp().setup ? Dp().setup + ' ' : '') + s;
 const R = (k) => Dp().rules[k];
 const F = (n) => Dp().fmt(n);
 const FB = (n) => Dp().fmtB(n);
@@ -610,7 +617,7 @@ function wholeLines() {
   const out = [];
   DEPTHS.forEach(d => {
     const dp = D[d], add = (s) => { if (typeof s === 'string') { const t = cleanLine(s); if (t && out.indexOf(t) < 0) out.push(t); } };
-    add(dp.show.hello); add(dp.show.job); add(dp.allText); add(dp.fix.ask); add(dp.fix.win);
+    add(dp.show.hello); add(dp.show.job); add(dp.allText); add(dp.fix.ask); add(dp.fix.win); add(dp.setup);
     dp.cast.forEach(k => { add(dp.rules[k].rule); add(dp.rules[k].quip); add(dp.rules[k].broke); });
     dp.patterns.forEach(p => add(p.text));
     Object.keys(WHY[d]).forEach(k => add(WHY[d][k]));
@@ -620,10 +627,13 @@ function wholeLines() {
 }
 function numberIds(v, deg) {
   const ids = [];
-  let n = v;
+  let n = v, big = false;
   if (n < 0) { ids.push('neg'); n = -n; }
-  if (n >= 1000) { ids.push('k' + Math.floor(n / 1000)); n %= 1000; if (!n) { if (deg) ids.push('deg'); return ids; } }
-  if (n >= 100) { ids.push('h' + Math.floor(n / 100)); n %= 100; if (!n) { if (deg) ids.push('deg'); return ids; } }
+  if (n >= 1000) { ids.push('k' + Math.floor(n / 1000)); n %= 1000; big = true; if (!n) { if (deg) ids.push('deg'); return ids; } }
+  if (n >= 100) { ids.push('h' + Math.floor(n / 100)); n %= 100; big = true; if (!n) { if (deg) ids.push('deg'); return ids; } }
+  /* Numbers are said the way Jon says them: "and" only before a lone digit, so 409 is "four hundred and nine",
+     while 210 is "two hundred ten" and 456 is "four hundred fifty-six". */
+  if (big && n < 10) ids.push('and');
   ids.push('n' + n);
   if (deg) ids.push(Math.abs(v) === 1 ? 'deg1' : 'deg');
   return ids;
@@ -686,6 +696,9 @@ const SAY = {
   "pattern-shallow-zero-top": "a column has 0 on top and a bigger digit under it",
   "hello-middle": "Four characters, four rules. It was 3°, and it dropped 5°. Each one says what the temperature is now. Adding back decides.",
   "job-middle": "Bunny and Owl are right every time. Find out when Pip's rule and Crab's rule break, and fix them.",
+  "setup-middle": "These numbers are temperatures, in degrees Celsius. At 0°, a puddle freezes, so below zero means colder than freezing.",
+  "setup-shallow": "These are whole numbers, up to 999. Subtracting tells you how far apart two numbers are, like the distance between two mile markers on a road.",
+  "setup-deep": "These numbers are integers: whole numbers, zero, and their negatives. Negative numbers sit to the left of zero on the number line, like the floors below ground in an elevator.",
   "why-middle-pip": "A temperature can keep dropping below zero. Zero is not the bottom of a thermometer.",
   "why-middle-crab": "Sizes alone throw away which side of zero you are on.",
   "fix-win-middle": "Card C passes all 8. That is Bunny's rule. Below zero is real, and direction matters.",
@@ -931,44 +944,88 @@ function deviceSpeak(text) {
   const spoken = text.replace(/(^|[\s(])−(?=\d)/g, '$1negative ').replace(/−/g, 'minus').replace(/[()]/g, '').replace(/°/g, ' degrees').replace(/±/g, 'plus-minus');
   setTimeout(() => { const u = new SpeechSynthesisUtterance(spoken); u.rate = 0.95; speechSynthesis.speak(u); }, 40);
 }
+/* A passage as sentences: each with its clips (and short pauses), the words for the device voice, whether
+   any piece has no recording, and the pause after it. Whole lines are sentences of their own. */
+function speechChunks(text) {
+  const KEY2ID = keyToId(), chunks = [];
+  let cur = null;
+  const open = () => { if (!cur) { cur = { plan: [], words: [], missing: false, after: 380 }; chunks.push(cur); } };
+  speechTokens(text).forEach(t => {
+    if (t.k === 'p') {
+      if (t.ms >= 300) { if (cur) cur.after = t.ms; cur = null; }
+      else if (cur) { cur.plan.push({ pause: t.ms }); cur.words.push(','); }
+      return;
+    }
+    open();
+    if (t.k === 'n') { t.ids.forEach(id => cur.plan.push({ id: id })); cur.words.push(t.ids.map(id => NUMSAY[id] || id).join(' ')); }
+    else if (t.k === 'o') { cur.plan.push({ id: 'op-' + t.id }); cur.words.push(NUMSAY['op-' + t.id]); }
+    else { const id = KEY2ID[t.key]; if (id) cur.plan.push({ id: id }); else cur.missing = true; cur.words.push(t.text); }
+  });
+  chunks.forEach(c => { c.text = c.words.join(' ').replace(/ ,/g, ','); });
+  return chunks;
+}
+/* Speaks a passage one sentence at a time: a sentence whose clips are all recorded plays in the recorded
+   voice; any other sentence is read by the device voice. Two voices never mix inside one sentence. */
 function speakText(text) {
   if (OPT.fast) return;
   stopSpeaking();
   const my = speakToken;
-  const sp = speechPlan(text);
-  const clips = sp.plan.filter(x => x.id);
-  if (HAS_REC === false || sp.missing.length || !clips.length || clips.some(x => REC[x.id] === false)) { deviceSpeak(text); return; }
-  /* The tap that asked for this is what lets a phone play sound, so the player is made here. */
-  if (!player) { try { player = new Audio(); } catch (e) { deviceSpeak(text); return; } }
-  let i = 0, fellBack = false;
-  const fail = (id) => {
-    if (id) REC[id] = false;
-    if (my !== speakToken || fellBack) return;
-    fellBack = true;
-    try { player.onended = null; player.pause(); } catch (e) {}
-    deviceSpeak(text);
+  const chunks = speechChunks(text);
+  let ci = 0;
+  const device = (c, done) => {
+    if (!('speechSynthesis' in window)) { done(); return; }
+    let over = false;
+    const finish = () => { if (over) return; over = true; if (my === speakToken) done(); };
+    setTimeout(() => {
+      if (my !== speakToken) return;
+      const u = new SpeechSynthesisUtterance(c.text); u.rate = 0.95;
+      u.onend = finish; u.onerror = finish;
+      speechSynthesis.speak(u);
+      setTimeout(finish, 2500 + c.text.length * 90);   /* some browsers never send "end" */
+    }, 40);
   };
-  const next = () => {
-    if (my !== speakToken) return;
-    while (i < sp.plan.length && sp.plan[i].pause) {
-      const ms = sp.plan[i++].pause;
-      if (i < sp.plan.length) { setTimeout(next, ms); return; }
-    }
-    if (i >= sp.plan.length) { player.onerror = null; return; }
-    const id = sp.plan[i++].id;
-    let att = 0;
-    const attempt = () => {
-      const mine = ++att;
-      const retryOr = () => { if (my !== speakToken || mine !== att) return; if (att < 2) setTimeout(() => { if (my === speakToken && mine === att) attempt(); }, 250); else fail(null); };
-      player.onended = next;
-      player.onerror = () => { if (mine !== att) return; if (player.error && player.error.code === 4) fail(id); else retryOr(); };
-      player.src = 'audio/' + id + '.mp3';
-      const p = player.play();
-      if (p && p.catch) p.catch((err) => { if (my !== speakToken || mine !== att) return; if (err && err.name === 'NotSupportedError') return; retryOr(); });
+  const recorded = (c, done, fallback) => {
+    let i = 0, fellBack = false;
+    const fail = (id) => {
+      if (id) REC[id] = false;
+      if (my !== speakToken || fellBack) return;
+      fellBack = true;
+      try { player.onended = null; player.pause(); } catch (e) {}
+      fallback();
     };
-    attempt();
+    const next = () => {
+      if (my !== speakToken || fellBack) return;
+      while (i < c.plan.length && c.plan[i].pause) {
+        const ms = c.plan[i++].pause;
+        if (i < c.plan.length) { setTimeout(next, ms); return; }
+      }
+      if (i >= c.plan.length) { player.onended = null; player.onerror = null; done(); return; }
+      const id = c.plan[i++].id;
+      let att = 0;
+      const attempt = () => {
+        const mine = ++att;
+        const retryOr = () => { if (my !== speakToken || mine !== att) return; if (att < 2) setTimeout(() => { if (my === speakToken && mine === att) attempt(); }, 250); else fail(null); };
+        player.onended = next;
+        player.onerror = () => { if (mine !== att) return; if (player.error && player.error.code === 4) fail(id); else retryOr(); };
+        player.src = 'audio/' + id + '.mp3';
+        const p = player.play();
+        if (p && p.catch) p.catch((err) => { if (my !== speakToken || mine !== att) return; if (err && err.name === 'NotSupportedError') return; retryOr(); });
+      };
+      attempt();
+    };
+    next();
   };
-  next();
+  const nextChunk = () => {
+    if (my !== speakToken || ci >= chunks.length) return;
+    const c = chunks[ci++];
+    const go = () => { if (ci < chunks.length) setTimeout(nextChunk, c.after); };
+    const canPlay = HAS_REC !== false && !c.missing && c.plan.some(x => x.id) && c.plan.every(x => !x.id || REC[x.id] !== false);
+    if (!canPlay) { device(c, go); return; }
+    /* The tap that asked for this is what lets a phone play sound, so the player is made here. */
+    if (!player) { try { player = new Audio(); } catch (e) { device(c, go); return; } }
+    recorded(c, go, () => device(c, go));
+  };
+  nextChunk();
 }
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';
 function explain(sel, items) {
@@ -1305,6 +1362,8 @@ function goMenu() {
     b.addEventListener('click', m.go);
     box.appendChild(b);
   });
+  $('#depth-setup').textContent = Dp().setup || '';
+  $('#depth-setup').hidden = !Dp().setup;
   $('#cast-title').textContent = 'The rules at the ' + Dp().name.toLowerCase() + ' depth';
   renderCast();
   show('menu');
@@ -1333,7 +1392,7 @@ async function intro(step) {
   ctl('#intro-ctl', []);
   if (step === 0) {
     newScene('#intro-svg', sh.a, sh.b, [sh.a - sh.b]); SC.target = false; render();
-    explain('#intro-explain', [{ who: 'mystery', title: 'Meet the rules.', text: sh.hello }]);
+    explain('#intro-explain', [{ who: 'mystery', title: 'Meet the rules.', text: withSetup(sh.hello) }]);
     ctl('#intro-ctl', [button('Start with ' + R(order[0]).name, 'go', () => intro(1)), button('Skip to the puzzles', '', goMenu)]);
   } else if (step <= order.length) {
     const k = order[step - 1], x = R(k).f(sh.a, sh.b);
@@ -1377,7 +1436,8 @@ function turnProblem() {
   turnDots();
   newScene('#turn-svg', p.a, p.b, [p.a - p.b]);
   SC.target = false; render();
-  explain('#turn-explain', [{ who: 'you', text: 'Type your answer and tap Check it.' + (DEPTH === 'shallow' ? '' : ' Use ± for a number below zero.') }]);
+  const how = 'Type your answer and tap Check it.' + (DEPTH === 'shallow' ? '' : ' Use ± for a number below zero.');
+  explain('#turn-explain', [{ who: 'you', text: T.idx === 0 ? withSetup(how) : how }]);
   ctl('#turn-ctl', []);
 }
 async function turnAnswer(x) {
@@ -1478,7 +1538,8 @@ function mysteryShow() {
   $('#mys-cards').hidden = true;
   newScene('#mys-svg', my.p.a, my.p.b, []);
   SC.target = false; render();
-  explain('#mys-explain', [{ who: 'mystery', text: DEPTH === 'shallow' ? 'Look at what the mystery does in each column. Then predict.' : 'Look for what the mystery does with zero, the signs and the sizes. Then predict.' }]);
+  const look = DEPTH === 'shallow' ? 'Look at what the mystery does in each column. Then predict.' : 'Look for what the mystery does with zero, the signs and the sizes. Then predict.';
+  explain('#mys-explain', [{ who: 'mystery', text: M.idx === 0 ? withSetup(look) : look }]);
   ctl('#mys-ctl', []);
 }
 async function mysteryCheckRow(i) {
@@ -1558,8 +1619,10 @@ wireSign('#mys-sign', '#mys-in');
 
 /* ---------- Break the rule ---------- */
 let B = null;
+let BRK_SETUP = false;   /* say the depth's setup with the first rule picked */
 function startBreak() {
   B = { who: null, rows: [], asked: false, solved: false };
+  BRK_SETUP = true;
   show('brk');
   const box = $('#brk-picks');
   box.innerHTML = '';
@@ -1581,7 +1644,9 @@ function breakPick(k) {
   $('#brk-a').value = sgn(START[DEPTH][0]); $('#brk-b').value = sgn(START[DEPTH][1]);
   $('#brk-pattern').hidden = true;
   newScene('#brk-svg', START[DEPTH][0], START[DEPTH][1], []); SC.target = false; render();
-  explain('#brk-explain', [{ who: k, text: '"' + R(k).rule + '" ' + R(k).quip }]);
+  const said = '"' + R(k).rule + '" ' + R(k).quip;
+  explain('#brk-explain', [{ who: k, text: BRK_SETUP ? withSetup(said) : said }]);
+  BRK_SETUP = false;
   breakBoard();
 }
 function breakBoard(flagKeys) {
@@ -1670,7 +1735,7 @@ function startFix() {
   fixRows();
   const [a0, b0] = fx.board[2];
   newScene('#fix-svg', a0, b0, []); SC.target = false; render();
-  explain('#fix-explain', [{ who: fx.who, text: fx.ask + ' Pick a card and test it.' }]);
+  explain('#fix-explain', [{ who: fx.who, text: withSetup(fx.ask + ' Pick a card and test it.') }]);
   ctl('#fix-ctl', []);
 }
 const fixCard = (id) => Dp().fix.cards.find(c => c.id === id);
